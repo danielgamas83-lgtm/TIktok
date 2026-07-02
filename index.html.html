@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>⚔️ Batalla TikTok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;900&family=Exo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--cA:#4fc3f7;--cB:#ff4444;--div:#ffd700}
+html,body{height:100%;overflow:hidden}
+body{background:#0a0a0f;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Exo 2',sans-serif}
+#scaleWrap{position:relative;flex-shrink:0}
+#overlay{position:relative;width:480px;height:852px;overflow:hidden;background:#000;transform-origin:top left;will-change:transform}
+.bg-side{position:absolute;top:0;bottom:0;width:50%;background-size:cover;background-position:center}
+#bgA{left:0;background-color:#001428}
+#bgB{right:0;background-color:#280000}
+#bgA::after,#bgB::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.35)}
+#battleCanvas{position:absolute;inset:0;z-index:20;pointer-events:none;will-change:transform;image-rendering:pixelated}
+#divider{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);width:2px;z-index:30;background:linear-gradient(180deg,transparent 0%,var(--div) 6%,var(--div) 94%,transparent 100%);box-shadow:0 0 10px var(--div),0 0 24px rgba(255,215,0,.2)}
+#scoreWrap{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:50;display:flex;flex-direction:column;align-items:center;width:160px}
+#scoreBox{display:flex;align-items:center;background:linear-gradient(180deg,#1a1200,#000);border:2px solid var(--div);border-radius:0 0 12px 12px;box-shadow:0 0 20px rgba(255,215,0,.4),0 4px 20px #000;overflow:hidden}
+.score-cell{width:64px;padding:4px 0 6px;display:flex;flex-direction:column;align-items:center;gap:1px}
+#scoreA-cell{border-right:1px solid rgba(255,215,0,.3)}
+.s-label{font-size:7px;letter-spacing:2px;text-transform:uppercase;opacity:.6}
+#scoreA-cell .s-label{color:var(--cA)}
+#scoreB-cell .s-label{color:var(--cB)}
+.s-num{font-family:'Cinzel',serif;font-size:32px;font-weight:900;line-height:1}
+#numA{color:var(--cA);text-shadow:0 0 10px var(--cA)}
+#numB{color:var(--cB);text-shadow:0 0 10px var(--cB)}
+.s-num.bump{animation:numBump .28s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes numBump{0%{transform:scale(1)}40%{transform:scale(1.55)}100%{transform:scale(1)}}
+.score-sep{width:2px;background:var(--div);align-self:stretch;opacity:.5}
+#timerRow{background:rgba(0,0,0,.8);border:1px solid rgba(255,215,0,.3);border-top:none;border-radius:0 0 8px 8px;padding:2px 16px 4px;display:flex;flex-direction:column;align-items:center}
+#timerLabel{font-size:7px;letter-spacing:2px;color:var(--div);opacity:.65;text-transform:uppercase}
+#timer{font-family:'Cinzel',serif;font-size:18px;font-weight:900;color:var(--div);text-shadow:0 0 10px rgba(255,215,0,.7);letter-spacing:1px}
+#timer.warning{color:#ff6b35;animation:tWarn .5s ease-in-out infinite}
+@keyframes tWarn{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+#teamsHeader{position:absolute;top:0;left:0;right:0;z-index:40;display:flex;height:54px}
+.th-block{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 6px;overflow:hidden}
+#thA{background:linear-gradient(135deg,rgba(0,10,40,.97),rgba(0,40,100,.88));border-bottom:2px solid var(--cA);clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+#thB{background:linear-gradient(135deg,rgba(40,0,0,.97),rgba(100,10,0,.88));border-bottom:2px solid var(--cB);clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
+.th-eye{font-family:'Cinzel',serif;font-size:7px;letter-spacing:2.5px;text-transform:uppercase;opacity:.55}
+#thA .th-eye{color:var(--cA)}
+#thB .th-eye{color:var(--cB)}
+.th-name{font-family:'Cinzel Decorative',serif;font-size:13px;font-weight:900;color:#fff;line-height:1.1;letter-spacing:.5px}
+#thA .th-name{text-shadow:0 0 12px var(--cA)}
+#thB .th-name{text-shadow:0 0 12px var(--cB)}
+.th-count{font-size:9px;opacity:.6;letter-spacing:1px}
+#thA .th-count{color:var(--cA)}
+#thB .th-count{color:var(--cB)}
+.th-buff{display:block;font-size:8.5px;letter-spacing:.5px;min-height:11px;margin-top:1px;font-weight:700;text-shadow:0 0 6px rgba(0,0,0,.8)}
+#commentLabels{position:absolute;top:54px;left:0;right:0;z-index:40;display:flex;justify-content:space-between;padding:0 5px}
+.ctag{font-family:'Cinzel',serif;font-size:10.5px;font-weight:700;letter-spacing:1.5px;padding:2px 10px;border-radius:3px;text-shadow:0 0 8px currentColor}
+#cA{color:var(--cA);background:rgba(79,195,247,.18);border-bottom:2px solid var(--cA);box-shadow:0 2px 8px rgba(79,195,247,.2)}
+#cB{color:var(--cB);background:rgba(255,68,68,.18);border-bottom:2px solid var(--cB);box-shadow:0 2px 8px rgba(255,68,68,.2)}
+#powerBar{position:absolute;top:68px;left:0;right:0;z-index:40;display:flex;align-items:center;gap:2px;padding:0 10px;height:8px}
+.pw-track{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+#pwA{height:100%;background:linear-gradient(90deg,var(--cA),rgba(79,195,247,.5));float:right;width:50%;transition:width .6s}
+#pwB{height:100%;background:linear-gradient(90deg,rgba(255,68,68,.5),var(--cB));width:50%;transition:width .6s}
+#feed{position:absolute;bottom:12px;left:5px;right:5px;z-index:40;display:flex;flex-direction:column;gap:3px;max-height:110px;overflow:hidden}
+.fi{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.85);border-radius:16px;padding:4px 12px;backdrop-filter:blur(8px);animation:fSlide .25s ease;max-width:82%}
+.fi.fading{animation:fFade .4s ease forwards}
+@keyframes fFade{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px)}}
+.fi.sa{border-left:3px solid var(--cA);align-self:flex-start}
+.fi.sb{border-left:3px solid var(--cB);align-self:flex-end}
+@keyframes fSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fi-ic{font-size:12px}
+.fi-tx{font-size:11px;color:#f0f0f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-tx b{font-size:12px;font-weight:800}
+.fi.sa .fi-tx b{color:var(--cA)}
+.fi.sb .fi-tx b{color:var(--cB)}
+#killFlash{position:absolute;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .1s}
+#winnerScreen{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+#winnerScreen.show{display:flex;animation:wRev .5s ease}
+@keyframes wRev{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+.wt{font-family:'Cinzel',serif;font-size:14px;letter-spacing:4px;color:var(--div);opacity:.7;text-transform:uppercase}
+.wn{font-family:'Cinzel Decorative',serif;font-size:36px;font-weight:900;color:var(--div);text-shadow:0 0 40px var(--div);text-align:center;padding:0 20px}
+.we{font-size:56px;animation:bounce .55s ease infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+.btn-nb{margin-top:14px;padding:10px 28px;border:2px solid var(--div);border-radius:8px;background:rgba(255,215,0,.15);color:var(--div);font-family:'Cinzel',serif;font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer}
+.btn-nb:hover{background:rgba(255,215,0,.28)}
+
+#simHud{position:absolute;bottom:130px;left:5px;z-index:45;pointer-events:none;opacity:0;transition:opacity .3s;font-size:8.5px;color:rgba(255,255,255,.75);line-height:1.7;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 9px;backdrop-filter:blur(4px)}
+#simHud.visible{opacity:1}
+.sh-row{display:flex;gap:6px;align-items:center}
+.sh-sep{color:rgba(255,215,0,.5);font-size:9px;font-weight:700;margin:2px 0}
+.sh-k{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:3px;padding:0 4px;font-family:monospace;font-size:8px;color:#fff;font-weight:700;min-width:13px;text-align:center}
+#wsIndicator{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:45;font-size:8px;letter-spacing:1.5px;padding:1px 7px;border-radius:8px;pointer-events:none;transition:opacity .4s}
+#wsIndicator.conn{background:rgba(76,175,80,.18);color:#4caf50;border:1px solid rgba(76,175,80,.3);opacity:0}
+#wsIndicator.disc{background:rgba(255,82,82,.18);color:#ff5252;border:1px solid rgba(255,82,82,.3);opacity:1;animation:bl .9s ease infinite}
+#wsIndicator.reconn{background:rgba(255,215,0,.14);color:var(--div);border:1px solid rgba(255,215,0,.3);opacity:1;animation:bl .9s ease infinite}
+#configBtn{position:fixed;top:10px;right:10px;z-index:9999;background:rgba(0,0,0,.88);border:1px solid rgba(255,215,0,.35);color:#ffd700;font-size:18px;width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+#configBtn:hover{background:rgba(255,215,0,.15)}
+#configPanel{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.93);backdrop-filter:blur(14px);display:none;overflow-y:auto;font-family:'Exo 2',sans-serif;color:#fff}
+#configPanel.open{display:block}
+.cw{max-width:560px;margin:0 auto;padding:24px 18px 50px}
+.ctit{font-family:'Cinzel',serif;font-size:19px;font-weight:900;color:var(--div);text-align:center;margin-bottom:20px}
+.cs{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:14px;margin-bottom:12px}
+.cs h3{font-family:'Cinzel',serif;font-size:11px;letter-spacing:2px;color:var(--div);margin-bottom:11px;text-transform:uppercase}
+.ch{font-size:11px;color:rgba(255,255,255,.45);margin-bottom:9px;line-height:1.6}
+.ch b{color:rgba(255,255,255,.72)}
+.cr{display:flex;gap:9px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.cr label{font-size:12px;color:rgba(255,255,255,.58);min-width:136px}
+.cr input[type=text],.cr input[type=number],.cr select{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;padding:7px 9px;border-radius:7px;font-size:13px;font-family:'Exo 2',sans-serif;min-width:0}
+.cr input:focus,.cr select:focus{outline:none;border-color:rgba(255,215,0,.5)}
+.cr select option{background:#1a1a1a}
+.cr input[type=color]{padding:2px;height:35px;width:44px;flex:none;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
+.cr input[type=file]{flex:1;font-size:11px;color:rgba(255,255,255,.65);background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.22);padding:6px;border-radius:7px;cursor:pointer}
+.ip{width:100%;max-height:65px;object-fit:cover;border-radius:5px;margin-top:4px;display:none;border:1px solid rgba(255,255,255,.15)}
+.wss{font-size:12px;font-weight:600;padding:3px 8px;border-radius:11px}
+.wsc{color:#4caf50;background:rgba(76,175,80,.15)}
+.wsd{color:#ff5252;background:rgba(255,82,82,.15)}
+.wsk{color:var(--div);background:rgba(255,215,0,.15);animation:bl .9s ease infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.4}}
+.btn-rc{padding:4px 12px;border:1px solid rgba(255,215,0,.4);border-radius:6px;background:rgba(255,215,0,.1);color:var(--div);font-size:12px;cursor:pointer}
+.gr{display:flex;gap:5px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.gr input,.gr select{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;padding:6px 7px;border-radius:7px;font-size:12px;min-width:0}
+.gr select option{background:#1a1a1a}
+.gr .grm{flex:2 1 110px}.gr .grn{flex:0 0 52px;max-width:52px;text-align:center}
+.gr .gre{flex:1 1 82px}.gr .grp{flex:1 1 82px}
+.grd{flex:none;width:26px;height:28px;border-radius:7px;cursor:pointer;background:rgba(255,82,82,.15);border:1px solid rgba(255,82,82,.4);color:#ff5252;font-size:12px}
+.btn-ar{width:100%;padding:7px;margin-top:3px;border-radius:7px;cursor:pointer;background:rgba(255,215,0,.08);border:1px dashed rgba(255,215,0,.4);color:var(--div);font-size:12px}
+.sw{position:relative;display:inline-block;width:42px;height:21px;flex:none}
+.sw input{display:none}
+.sw .sl{position:absolute;inset:0;cursor:pointer;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);border-radius:21px;transition:.25s}
+.sw .sl::before{content:'';position:absolute;height:15px;width:15px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.25s}
+.sw input:checked+.sl{background:rgba(255,215,0,.5);border-color:rgba(255,215,0,.6)}
+.sw input:checked+.sl::before{transform:translateX(21px)}
+.sl-leg{display:none;flex-direction:column;gap:5px;margin-top:6px;font-size:11px;color:rgba(255,255,255,.68)}
+.sl-leg.show{display:flex}
+.sl-leg b{color:var(--div)}
+.sl-leg kbd{display:inline-block;min-width:16px;text-align:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-bottom-width:2px;border-radius:4px;padding:1px 5px;font-family:monospace;font-size:10px;font-weight:700;color:var(--div)}
+.cb{display:flex;gap:9px;margin-top:9px}
+.btn-ap{flex:1;padding:11px;border:none;border-radius:8px;cursor:pointer;font-family:'Cinzel',serif;font-size:13px;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,var(--div),#ff8c00);color:#000}
+.btn-cc{padding:11px 18px;border:1px solid rgba(255,255,255,.2);border-radius:8px;cursor:pointer;background:rgba(255,255,255,.07);color:#fff;font-size:13px}
+</style>
+</head>
+<body>
+
+<button id="configBtn">⚙️</button>
+
+<div id="configPanel">
+  <div class="cw">
+    <div class="ctit">⚙️ Configuración de Batalla</div>
+    <div class="cs">
+      <h3>🔗 TikInfinity</h3>
+      <div class="cr"><label>Puerto WebSocket</label><input type="number" id="cfgPort" value="21213" min="1024" max="65535"></div>
+      <div class="cr"><label>Estado</label><span id="wsStatus" class="wss wsd">⚫ Desconectado</span><button class="btn-rc" id="btnReconnect">Reconectar</button></div>
+    </div>
+    <div class="cs">
+      <h3>🎯 General</h3>
+      <div class="cr"><label>Duración (min)</label><input type="number" id="cfgDuration" value="15" min="1" max="120"></div>
+      <div class="cr"><label>Palabra clave A</label><input type="text" id="cfgWordA" value="A" maxlength="10"></div>
+      <div class="cr"><label>Palabra clave B</label><input type="text" id="cfgWordB" value="B" maxlength="10"></div>
+    </div>
+    <div class="cs">
+      <h3>🎁 Regalos</h3>
+      <p class="ch">Los regalos dan poder real. <b>Ataque</b> golpea al rival; <b>Vida</b> cura; <b>Buff Ataque/Defensa</b> potencia a tu equipo por unos segundos. Más 💎 = más fuerte (y el buff dura más).</p>
+      <div id="giftRulesList"></div>
+      <button class="btn-ar" id="btnAddRule">＋ Agregar regla</button>
+    </div>
+    <div class="cs">
+      <h3>🔵 Equipo A</h3>
+      <div class="cr"><label>Nombre</label><input type="text" id="cfgNameA" value="Los Fieles" maxlength="20"></div>
+      <div class="cr"><label>Color</label><input type="color" id="cfgColorA" value="#4fc3f7"></div>
+      <div class="cr"><label>Instrucción chat</label><input type="text" id="cfgTagA" value="Comenta: A" maxlength="20"></div>
+      <div class="cr"><label>Proyectil</label><select id="cfgBulletA"><option value="star">★ Estrella</option><option value="circle">⚫ Bola</option><option value="arrow">➤ Flecha</option><option value="magic">✦ Magia</option></select></div>
+      <div class="cr"><label>Foto personaje</label><input type="file" id="cfgCharA" accept="image/*"></div>
+      <img class="ip" id="previewCharA" alt="">
+      <div class="cr"><label>Fondo izquierdo</label><input type="file" id="cfgBgA" accept="image/*"></div>
+      <img class="ip" id="previewBgA" alt="">
+    </div>
+    <div class="cs">
+      <h3>🔴 Equipo B</h3>
+      <div class="cr"><label>Nombre</label><input type="text" id="cfgNameB" value="Los Infieles" maxlength="20"></div>
+      <div class="cr"><label>Color</label><input type="color" id="cfgColorB" value="#ff4444"></div>
+      <div class="cr"><label>Instrucción chat</label><input type="text" id="cfgTagB" value="Comenta: B" maxlength="20"></div>
+      <div class="cr"><label>Proyectil</label><select id="cfgBulletB"><option value="star">★ Estrella</option><option value="circle">⚫ Bola</option><option value="arrow">➤ Flecha</option><option value="magic">✦ Magia</option></select></div>
+      <div class="cr"><label>Foto personaje</label><input type="file" id="cfgCharB" accept="image/*"></div>
+      <img class="ip" id="previewCharB" alt="">
+      <div class="cr"><label>Fondo derecho</label><input type="file" id="cfgBgB" accept="image/*"></div>
+      <img class="ip" id="previewBgB" alt="">
+    </div>
+    <div class="cs">
+      <h3>✨ Estilo</h3>
+      <div class="cr"><label>Color divisor</label><input type="color" id="cfgDivColor" value="#ffd700"></div>
+      <div class="cr"><label>Máx. soldados</label><input type="number" id="cfgMaxSoldiers" value="20" min="1" max="30"></div>
+    </div>
+    <div class="cs">
+      <h3>🔊 Sonido</h3>
+      <div class="cr"><label>Activar sonido</label><label class="sw"><input type="checkbox" id="cfgSound" checked><span class="sl"></span></label></div>
+    </div>
+    <div class="cs">
+      <h3>🧪 Simulador (solo para pruebas)</h3>
+      <div class="cr"><label>Activar simulador</label><label class="sw"><input type="checkbox" id="cfgSimulator"><span class="sl"></span></label></div>
+      <div class="sl-leg" id="simLegend">
+        <div style="color:var(--cA);font-weight:700;margin-bottom:4px">— EQUIPO A —</div>
+        <div><kbd>1</kbd> Unir soldado A</div>
+        <div><kbd>Q</kbd> Flechas &nbsp;<kbd>W</kbd> Estrellas &nbsp;<kbd>E</kbd> Hielo</div>
+        <div><kbd>R</kbd> Fuego &nbsp;<kbd>T</kbd> Rayo &nbsp;<kbd>Y</kbd> Veneno</div>
+        <div><kbd>U</kbd> Meteoro &nbsp;<kbd>I</kbd> LLuvia &nbsp;<kbd>O</kbd> Rayos &nbsp;<kbd>P</kbd> Furia &nbsp;<kbd>[</kbd> Nova</div>
+        <div><kbd>Z</kbd> 💚 Curar A</div>
+        <div style="color:var(--cB);font-weight:700;margin:4px 0">— EQUIPO B —</div>
+        <div><kbd>2</kbd> Unir soldado B</div>
+        <div><kbd>A</kbd> Flechas &nbsp;<kbd>S</kbd> Estrellas &nbsp;<kbd>D</kbd> Hielo</div>
+        <div><kbd>F</kbd> Fuego &nbsp;<kbd>G</kbd> Rayo &nbsp;<kbd>H</kbd> Veneno</div>
+        <div><kbd>J</kbd> Meteoro &nbsp;<kbd>K</kbd> LLuvia &nbsp;<kbd>L</kbd> Rayos &nbsp;<kbd>;</kbd> Furia &nbsp;<kbd>'</kbd> Nova</div>
+        <div><kbd>X</kbd> 💚 Curar B</div>
+        <div style="color:var(--div);margin-top:4px"><kbd>0</kbd> Reiniciar batalla</div>
+      </div>
+    </div>
+    <div class="cb">
+      <button class="btn-ap" id="btnApply">✅ Aplicar</button>
+      <button class="btn-cc" id="btnCloseCfg">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="scaleWrap">
+<div id="overlay">
+  <div class="bg-side" id="bgA"></div>
+  <div class="bg-side" id="bgB"></div>
+  <canvas id="battleCanvas" width="480" height="852"></canvas>
+  <div id="divider"></div>
+
+  <div id="scoreWrap">
+    <div id="scoreBox">
+      <div class="score-cell" id="scoreA-cell">
+        <span class="s-label">KILLS</span>
+        <span class="s-num" id="numA">0</span>
+      </div>
+      <div class="score-sep"></div>
+      <div class="score-cell" id="scoreB-cell">
+        <span class="s-num" id="numB">0</span>
+        <span class="s-label">KILLS</span>
+      </div>
+    </div>
+    <div id="timerRow">
+      <span id="timerLabel">TIEMPO</span>
+      <span id="timer">15:00</span>
+    </div>
+  </div>
+
+  <div id="teamsHeader">
+    <div class="th-block" id="thA">
+      <span class="th-eye">Equipo A</span>
+      <span class="th-name" id="titleA">Los Fieles</span>
+      <span class="th-count" id="countA">0 guerreros</span>
+      <span class="th-buff" id="buffA"></span>
+    </div>
+    <div class="th-block" id="thB">
+      <span class="th-eye">Equipo B</span>
+      <span class="th-name" id="titleB">Los Infieles</span>
+      <span class="th-count" id="countB">0 guerreros</span>
+      <span class="th-buff" id="buffB"></span>
+    </div>
+  </div>
+
+  <div id="commentLabels">
+    <span class="ctag" id="cA">Comenta: A</span>
+    <span class="ctag" id="cB">Comenta: B</span>
+  </div>
+
+  <div id="powerBar">
+    <div class="pw-track" style="direction:rtl"><div id="pwA"></div></div>
+    <div class="pw-track"><div id="pwB"></div></div>
+  </div>
+
+  <div id="feed"></div>
+  <div id="killFlash"></div>
+
+  <div id="winnerScreen">
+    <div class="wt">¡Ganador!</div>
+    <div class="wn" id="winnerName"></div>
+    <div class="we">🏆</div>
+    <button class="btn-nb" id="btnNewBattle">🔄 Nueva Batalla</button>
+  </div>
+  <div id="wsIndicator" class="disc">⚫ Sin conexión</div>
+  <div id="simHud">
+    <div class="sh-sep" style="color:var(--cA)">▶ EQUIPO A</div>
+    <div class="sh-row"><span class="sh-k">1</span>+Soldado &nbsp;<span class="sh-k">Z</span>💚Curar</div>
+    <div class="sh-row"><span class="sh-k">Q</span>Flechas <span class="sh-k">W</span>Estrellas <span class="sh-k">E</span>Hielo</div>
+    <div class="sh-row"><span class="sh-k">R</span>Fuego <span class="sh-k">T</span>Rayo <span class="sh-k">Y</span>Veneno</div>
+    <div class="sh-row"><span class="sh-k">U</span>Meteoro <span class="sh-k">I</span>Lluvia <span class="sh-k">O</span>Rayos <span class="sh-k">P</span>Furia <span class="sh-k">[</span>Nova</div>
+    <div class="sh-sep" style="color:var(--cB);margin-top:4px">▶ EQUIPO B</div>
+    <div class="sh-row"><span class="sh-k">2</span>+Soldado &nbsp;<span class="sh-k">X</span>💚Curar</div>
+    <div class="sh-row"><span class="sh-k">A</span>Flechas <span class="sh-k">S</span>Estrellas <span class="sh-k">D</span>Hielo</div>
+    <div class="sh-row"><span class="sh-k">F</span>Fuego <span class="sh-k">G</span>Rayo <span class="sh-k">H</span>Veneno</div>
+    <div class="sh-row"><span class="sh-k">J</span>Meteoro <span class="sh-k">K</span>Lluvia <span class="sh-k">L</span>Rayos <span class="sh-k">;</span>Furia <span class="sh-k">'</span>Nova</div>
+    <div class="sh-sep" style="color:var(--div);margin-top:2px"><span class="sh-k">0</span> Reiniciar</div>
+  </div>
+</div>
+</div>
+
+<script>
+'use strict';
+
+/* ══ CONFIG ══ */
+const DEFAULT_CFG = {
+  duration: 15, wordA: 'A', wordB: 'B', port: 21213,
+  nameA: 'Los Fieles', nameB: 'Los Infieles',
+  colorA: '#4fc3f7', colorB: '#ff4444',
+  tagA: 'Comenta: A', tagB: 'Comenta: B',
+  divColor: '#ffd700', bulletA: 'star', bulletB: 'star',
+  maxSoldiers: 20, enableSimulator: false, enableSound: true,
+  giftAttacks: [
+    { match: '', minDiamonds: 0,   effect: 'attack', proj: 'star' },
+    { match: '', minDiamonds: 99,  effect: 'attack', proj: 'magic' },
+    { match: '', minDiamonds: 499, effect: 'attack', proj: 'magic' },
+    { match: 'rosa', minDiamonds: 0, effect: 'life', proj: 'magic' },
+    { match: 'fuerza', minDiamonds: 0, effect: 'atkbuff', proj: 'star' },
+    { match: 'escudo', minDiamonds: 0, effect: 'defbuff', proj: 'star' }
+  ]
+};
+
+function loadCFG() {
+  try {
+    const s = localStorage.getItem('btl3');
+    if (s) {
+      const p = JSON.parse(s);
+      const m = Object.assign({}, DEFAULT_CFG, p);
+      if (!Array.isArray(m.giftAttacks) || !m.giftAttacks.length)
+        m.giftAttacks = DEFAULT_CFG.giftAttacks.map(r => ({ ...r }));
+      return m;
+    }
+  } catch (e) {}
+  return Object.assign({}, DEFAULT_CFG, { giftAttacks: DEFAULT_CFG.giftAttacks.map(r => ({ ...r })) });
+}
+
+function saveCFG(c) {
+  try {
+    const s = { ...c };
+    delete s._bgA; delete s._bgB; delete s._charA; delete s._charB;
+    localStorage.setItem('btl3', JSON.stringify(s));
+  } catch (e) {}
+}
+
+function resolveGiftRule(name, dia) {
+  const n = String(name || '').toLowerCase();
+  const d = Number(dia) || 0;
+  let best = null, bs = -1;
+  for (const r of (CFG.giftAttacks || [])) {
+    const m = String(r.match || '').toLowerCase();
+    const minD = Number(r.minDiamonds) || 0;
+    if (d < minD || (m && !n.includes(m))) continue;
+    const score = (m ? 100000 : 0) + minD;
+    if (score > bs) { bs = score; best = r; }
+  }
+  return best || { effect: 'attack', proj: 'star' };
+}
+
+window.CFG = loadCFG();
+
+/* ══ STATE ══ */
+const state = {
+  timeLeft: CFG.duration * 60,
+  timerRunning: true,
+  battleEnded: false,
+  killsA: 0, killsB: 0,
+  soldiersA: [], soldiersB: [],
+  buffs: {
+    a: { atkMult: 1, atkUntil: 0, defMult: 1, defUntil: 0 },
+    b: { atkMult: 1, atkUntil: 0, defMult: 1, defUntil: 0 }
+  }
+};
+
+function resetState() {
+  state.timeLeft = CFG.duration * 60;
+  state.timerRunning = true;
+  state.battleEnded = false;
+  state.killsA = 0; state.killsB = 0;
+  state.soldiersA = []; state.soldiersB = [];
+  state.buffs.a = { atkMult: 1, atkUntil: 0, defMult: 1, defUntil: 0 };
+  state.buffs.b = { atkMult: 1, atkUntil: 0, defMult: 1, defUntil: 0 };
+}
+
+function applyBuff(team, kind, mult, durationSec) {
+  const b = state.buffs[team]; if (!b) return;
+  const until = performance.now() + durationSec * 1000;
+  if (kind === 'atk') { b.atkMult = mult; b.atkUntil = until; }
+  else { b.defMult = mult; b.defUntil = until; }
+}
+function getBuffMult(team, kind) {
+  const b = state.buffs[team]; if (!b) return 1;
+  const now = performance.now();
+  if (kind === 'atk') return b.atkUntil > now ? b.atkMult : 1;
+  return b.defUntil > now ? b.defMult : 1;
+}
+
+/* ══ AUDIO ══ */
+let _ac = null, _master = null;
+
+function ensureAudio() {
+  if (!CFG.enableSound) return null;
+  if (_ac) {
+    if (_ac.state === 'suspended') _ac.resume().catch(() => {});
+    return _ac;
+  }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    _ac = new AC();
+    _master = _ac.createGain();
+    _master.gain.value = 0.45;
+    _master.connect(_ac.destination);
+    if (_ac.state === 'suspended') _ac.resume().catch(() => {});
+  } catch (e) { _ac = null; }
+  return _ac;
+}
+
+function unlockAudio() {
+  const a = ensureAudio();
+  if (a && a.state === 'suspended') a.resume().catch(() => {});
+}
+
+function _tone({ freq = 440, type = 'sine', dur = 0.15, gain = 0.35, slideTo = null, delay = 0 }) {
+  const a = ensureAudio();
+  if (!a || !_master) return;
+  try {
+    const t0 = a.currentTime + delay;
+    const osc = a.createOscillator(), g = a.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(_master);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+
+function _noise({ dur = 0.2, gain = 0.35, delay = 0, lp = 1800 }) {
+  const a = ensureAudio();
+  if (!a || !_master) return;
+  try {
+    const t0 = a.currentTime + delay;
+    const len = Math.floor(a.sampleRate * dur);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = a.createBufferSource(); src.buffer = buf;
+    const flt = a.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = lp;
+    const g = a.createGain(); g.gain.value = gain;
+    src.connect(flt); flt.connect(g); g.connect(_master);
+    src.start(t0);
+  } catch (e) {}
+}
+
+const sfx = {
+  join:    () => _tone({ freq: 520, type: 'triangle', dur: 0.1, gain: 0.2, slideTo: 760 }),
+  hit:     () => _noise({ dur: 0.07, gain: 0.12, lp: 2500 }),
+  heal:    () => { _tone({ freq: 523, type: 'sine', dur: 0.16, gain: 0.2 }); _tone({ freq: 784, type: 'sine', dur: 0.2, gain: 0.2, delay: 0.07 }); },
+  win:     () => [523, 659, 784, 1047].forEach((f, i) => _tone({ freq: f, type: 'triangle', dur: 0.22, gain: 0.26, delay: i * 0.12 })),
+  arrows:  () => { for (let i = 0; i < 4; i++) _tone({ freq: 300 + Math.random() * 60, type: 'triangle', dur: 0.07, gain: 0.16, slideTo: 140, delay: i * 0.045 }); },
+  star:    () => { for (let i = 0; i < 5; i++) _tone({ freq: 700 + i * 90, type: 'sine', dur: 0.1, gain: 0.14, slideTo: 1200 + i * 90, delay: i * 0.025 }); },
+  ice:     () => { _tone({ freq: 1500, type: 'sine', dur: 0.1, gain: 0.15, slideTo: 2200 }); _tone({ freq: 900, type: 'triangle', dur: 0.18, gain: 0.16, slideTo: 1700, delay: 0.04 }); },
+  fire:    () => { _tone({ freq: 520, type: 'sawtooth', dur: 0.3, gain: 0.24, slideTo: 90 }); _noise({ dur: 0.32, gain: 0.26, delay: 0.05, lp: 1500 }); },
+  poison:  () => { _tone({ freq: 180, type: 'sine', dur: 0.4, gain: 0.16, slideTo: 130 }); _noise({ dur: 0.3, gain: 0.1, delay: 0.05, lp: 600 }); },
+  beam:    () => _tone({ freq: 880, type: 'sawtooth', dur: 0.28, gain: 0.24, slideTo: 280 }),
+  meteor:  () => { _tone({ freq: 680, type: 'sine', dur: 0.38, gain: 0.22, slideTo: 80 }); _noise({ dur: 0.28, gain: 0.3, delay: 0.3, lp: 1100 }); },
+  missile: () => { _tone({ freq: 220, type: 'sawtooth', dur: 0.24, gain: 0.22, slideTo: 720 }); _noise({ dur: 0.16, gain: 0.16, delay: 0.05, lp: 2200 }); for (let i = 0; i < 3; i++) _noise({ dur: 0.2, gain: 0.24, delay: 0.32 + i * 0.13, lp: 1400 }); },
+  nova:    () => { _tone({ freq: 140, type: 'sawtooth', dur: 0.35, gain: 0.3, slideTo: 60 }); _noise({ dur: 0.4, gain: 0.28, lp: 1300 }); },
+  mstorm:  () => { for (let i = 0; i < 3; i++) { _tone({ freq: 600 - i * 40, type: 'sine', dur: 0.32, gain: 0.2, slideTo: 70, delay: i * 0.18 }); _noise({ dur: 0.26, gain: 0.26, delay: i * 0.18 + 0.22, lp: 1100 }); } },
+  lstorm:  () => { for (let i = 0; i < 4; i++) _tone({ freq: 1000 - i * 60, type: 'sawtooth', dur: 0.2, gain: 0.18, slideTo: 240, delay: i * 0.09 }); },
+  nstorm:  () => { _tone({ freq: 80, type: 'sawtooth', dur: 0.55, gain: 0.42, slideTo: 35 }); _noise({ dur: 0.6, gain: 0.4, lp: 1000 }); _tone({ freq: 1100, type: 'square', dur: 0.25, gain: 0.16, delay: 0.03, slideTo: 260 }); },
+  buffAtk: () => { [440, 660, 880].forEach((f, i) => _tone({ freq: f, type: 'triangle', dur: 0.14, gain: 0.22, delay: i * 0.07, slideTo: f * 1.15 })); },
+  buffDef: () => { _tone({ freq: 300, type: 'sine', dur: 0.3, gain: 0.22, slideTo: 460 }); _tone({ freq: 600, type: 'sine', dur: 0.25, gain: 0.16, delay: 0.08 }); }
+};
+
+/* ══ AUTO-ESCALADO ══ */
+const OW = 480, OH = 852;
+function applyScale() {
+  const wrap = document.getElementById('scaleWrap');
+  const ov = document.getElementById('overlay');
+  if (!wrap || !ov) return;
+  const maxW = Math.max(80, window.innerWidth - 16);
+  const maxH = Math.max(80, window.innerHeight - 16);
+  const scale = Math.max(0.3, Math.min(1.6, Math.min(maxW / OW, maxH / OH)));
+  ov.style.transform = `scale(${scale})`;
+  wrap.style.width = (OW * scale) + 'px';
+  wrap.style.height = (OH * scale) + 'px';
+}
+window.addEventListener('resize', applyScale);
+window.addEventListener('orientationchange', () => setTimeout(applyScale, 60));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (animId) { cancelAnimationFrame(animId); animId = null; } }
+  else { lastFrameTime = 0; if (!animId) animId = requestAnimationFrame(gameLoop); }
+});
+
+/* ══ CANVAS ══ */
+const canvas = document.getElementById('battleCanvas');
+const ctx = canvas.getContext('2d');
+let projectiles = [], particles = [], effects = [];
+let animId = null, shake = 0, lastShot = 0, lastRegen = 0;
+let lastFrameTime = 0;
+const TARGET_FPS = 60;
+const FRAME_MS = 1000 / TARGET_FPS;
+
+const ZONE = { top: 96, bottom: 715, lMin: 14, lMax: 226, rMin: 254, rMax: 466 };
+const AB_SM = ['arrows', 'star', 'ice'];
+const AB_BG = ['beam', 'fire', 'meteor', 'poison', 'missile'];
+const AB_EP = ['nova', 'mstorm', 'lstorm', 'nstorm'];
+const lastAbility = { a: null, b: null };
+
+function pickAbility(list, team) {
+  if (list.length <= 1) return list[0];
+  let opt = list[Math.floor(Math.random() * list.length)], tries = 0;
+  while (opt === lastAbility[team] && tries++ < 5) opt = list[Math.floor(Math.random() * list.length)];
+  lastAbility[team] = opt;
+  return opt;
+}
+
+const avCache = {};
+function loadAvatar(s) {
+  if (!s || !s.avatar) return;
+  const raw = s.avatar;
+  if (avCache[raw] !== undefined) { s.img = avCache[raw]; return; }
+  avCache[raw] = null;
+
+  const proxyUrl = raw.startsWith('http') ? raw : 'https://' + raw;
+  const proxies = [
+    proxyUrl,
+    'https://wsrv.nl/?url=' + encodeURIComponent(proxyUrl) + '&w=80&h=80&fit=cover&output=webp',
+    'https://images.weserv.nl/?url=' + encodeURIComponent(proxyUrl) + '&w=80&h=80',
+  ];
+  let pIdx = 0;
+
+  const tryNext = () => {
+    if (pIdx >= proxies.length) { avCache[raw] = null; return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { avCache[raw] = img; s.img = img; };
+    img.onerror = () => { pIdx++; tryNext(); };
+    img.src = proxies[pIdx++];
+  };
+  tryNext();
+}
+
+function pseudo(seed) { const x = Math.sin(seed * 999.7) * 43758.5453; return x - Math.floor(x); }
+function homePos(team, slot, maxCap) {
+  const cols = 4, rows = Math.max(1, Math.ceil(maxCap / cols));
+  const col = slot % cols, row = Math.floor(slot / cols);
+  const zoneH = ZONE.bottom - ZONE.top, slotH = zoneH / rows;
+  const jitter = (pseudo(slot * 7 + team.charCodeAt(0)) - 0.5) * slotH * 0.7;
+  const y = Math.max(ZONE.top + 30, Math.min(ZONE.bottom - 30, ZONE.top + 30 + row * slotH + slotH * 0.5 + jitter));
+  let x;
+  if (team === 'a') {
+    const span = ZONE.lMax - ZONE.lMin;
+    x = ZONE.lMin + 30 + (col / (cols - 1 || 1)) * (span - 60) + (pseudo(slot * 13 + 1) - 0.5) * 16;
+  } else {
+    const span = ZONE.rMax - ZONE.rMin;
+    x = ZONE.rMin + 30 + (col / (cols - 1 || 1)) * (span - 60) + (pseudo(slot * 13 + 2) - 0.5) * 16;
+  }
+  return { hx: x, hy: y };
+}
+
+function getFreeSlot(team) {
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+  const used = new Set(arr.map(s => s.slot));
+  for (let i = 0; i < (CFG.maxSoldiers || 20); i++) if (!used.has(i)) return i;
+  return null;
+}
+
+function assignPos(s, team, slot) {
+  const h = homePos(team, slot, CFG.maxSoldiers || 20);
+  s.team = team; s.slot = slot;
+  s.hx = h.hx; s.hy = h.hy;
+  if (!Number.isFinite(s.cx)) { s.cx = h.hx; s.cy = h.hy; }
+  s.phase = Math.random() * Math.PI * 2;
+  s.phase2 = Math.random() * Math.PI * 2;
+  s.bobSpeed = 0.55 + Math.random() * 0.5;
+  s.swaySpeed = 0.4 + Math.random() * 0.45;
+  s.bobAmp = 6 + Math.random() * 6;
+  s.swayAmp = 8 + Math.random() * 9;
+  s.spawn = 1; s.hit = 0; s.ix = 0; s.iy = 0; s.shootPulse = 0; s.nextShot = 0;
+}
+
+function applyDamage(target, attTeam, dmg) {
+  if (!target || target.dying) return;
+  dmg = dmg * getBuffMult(attTeam, 'atk') * getBuffMult(target.team, 'def');
+  target.hp = Math.max(0, (target.hp || 100) - Math.floor(dmg));
+  target.hit = 1;
+  const kb = Math.min(16, 4 + dmg * 0.22);
+  target.ix = (target.ix || 0) + (target.team === 'a' ? -kb : kb);
+  target.iy = (target.iy || 0) + (Math.random() - 0.5) * kb * 0.7;
+  if (target.hp <= 0) {
+    target.dying = true; target.deathT = 0;
+    spawnImpact(target.cx, target.cy, attTeam === 'a' ? CFG.colorA : CFG.colorB, 1.6);
+    spawnShock(target.cx, target.cy, attTeam === 'a' ? CFG.colorA : CFG.colorB, 1.3);
+    spawnFloat(target.cx, target.cy - 20, '☠', '#fff');
+    addScore(attTeam, 1);
+    healOnKill(attTeam);
+  } else {
+
+    if (dmg >= 18) spawnShock(target.cx, target.cy, attTeam === 'a' ? CFG.colorA : CFG.colorB, 0.75);
+  }
+}
+
+function healOnKill(team) {
+  const arr = (team === 'a' ? state.soldiersA : state.soldiersB).filter(s => !s.dying);
+  arr.forEach(s => { s.hp = Math.min(s.maxHp || 100, (s.hp || 100) + 10); if (Math.random() < 0.3) spawnHeal(s.cx, s.cy, false); });
+}
+
+function areaAttack(team, dmg, color) {
+  const en = (team === 'a' ? state.soldiersB : state.soldiersA).filter(s => !s.dying);
+  effects.push(new Nova(team === 'a' ? 100 : 380, 430, color || tColor(team)));
+  en.forEach(s => applyDamage(s, team, dmg));
+  addShake(16);
+}
+
+function tColor(t) { return t === 'a' ? CFG.colorA : CFG.colorB; }
+function addShake(m) { shake = Math.min(22, Math.max(shake, m)); }
+
+function launchAbility(team, name, power, color, launcher) {
+  color = color || tColor(team);
+  const en = (team === 'a' ? state.soldiersB : state.soldiersA).filter(s => !s.dying);
+  const pick = () => en.length ? en[Math.floor(Math.random() * en.length)] : null;
+  const lx = (launcher && Number.isFinite(launcher.cx)) ? launcher.cx : (team === 'a' ? 60 : 420);
+  const ly = (launcher && Number.isFinite(launcher.cy)) ? launcher.cy : 300;
+
+  switch (name) {
+    case 'arrows': {
+      const n = Math.max(6, Math.min(20, 5 + Math.floor(power / 7)));
+      for (let i = 0; i < n; i++)
+        projectiles.push(new Projectile(team, lx, ly + (Math.random() - 0.5) * 40, { proj: 'arrow', damage: 8 + power / 14, source: launcher, giftShot: true }));
+      if (launcher) launcher.shootPulse = 1.5;
+      sfx.arrows(); break;
+    }
+    case 'star': {
+      const n = Math.max(8, Math.min(20, 7 + Math.floor(power / 7)));
+      for (let i = 0; i < n; i++)
+        projectiles.push(new Projectile(team, lx, ly, { proj: 'star', damage: 7 + power / 14, scale: 1.1, source: launcher, giftShot: true }));
+      if (launcher) launcher.shootPulse = 1.5;
+      effects.push(new Nova(lx, ly, color, 0.65)); sfx.star(); break;
+    }
+    case 'fire': {
+      const t = pick();
+      effects.push(new Meteor(team, t ? t.cx : (team === 'a' ? 340 : 140), t ? t.cy : 360, { dmg: 28 + power / 14, splash: 52, color, mode: 'throw', ox: lx, oy: ly }));
+      if (launcher) launcher.shootPulse = 1.5; sfx.fire(); break;
+    }
+    case 'beam': {
+      const t = pick();
+      effects.push(new Beam(team, t ? t.cx : (team === 'a' ? 340 : 140), t ? t.cy : 360, { dmg: 40 + power / 14, color, ox: lx, oy: ly }));
+      if (launcher) launcher.shootPulse = 1.5; sfx.beam(); break;
+    }
+    case 'meteor': {
+      const t = pick();
+      effects.push(new Meteor(team, t ? t.cx : (team === 'a' ? 340 : 140), t ? t.cy : 360, { dmg: 30 + power / 14, splash: 58, color, ox: lx, oy: ly }));
+      if (launcher) launcher.shootPulse = 1.5; sfx.meteor(); break;
+    }
+    case 'poison': {
+      const t = pick();
+      effects.push(new Poison(team, t ? t.cx : (team === 'a' ? 340 : 140), t ? t.cy : 360, { dmg: 8 + power / 20, ticks: 5, color: '#7cff5a', ox: lx, oy: ly }));
+      if (launcher) launcher.shootPulse = 1.5; sfx.poison(); break;
+    }
+    case 'missile': {
+      const n = Math.max(2, Math.min(4, 2 + Math.floor(power / 70)));
+      for (let i = 0; i < n; i++)
+        effects.push(new Missile(team, lx + (Math.random() - 0.5) * 16, ly + (Math.random() - 0.5) * 16, { damage: 14 + power / 16, splash: 40, color, source: launcher }));
+      if (launcher) launcher.shootPulse = 1.5; sfx.missile(); break;
+    }
+    case 'ice': {
+      const n = Math.max(4, Math.min(10, 3 + Math.floor(power / 12)));
+      for (let i = 0; i < n; i++)
+        projectiles.push(new Projectile(team, lx, ly + (Math.random() - 0.5) * 30, { proj: 'ice', damage: 9 + power / 14, scale: 1.2, color: '#7fd9ff', source: launcher, giftShot: true }));
+      if (launcher) launcher.shootPulse = 1.5; sfx.ice(); break;
+    }
+    case 'mstorm': {
+      const n = Math.max(3, Math.min(7, 3 + Math.floor(power / 200)));
+      for (let i = 0; i < n; i++) {
+        const t = en[i % Math.max(1, en.length)];
+        effects.push(new Meteor(team, t ? t.cx : (team === 'a' ? 280 + Math.random() * 120 : 80 + Math.random() * 120), t ? t.cy : 280 + Math.random() * 200, { dmg: 20, splash: 48, color, delay: i * 5, ox: lx, oy: ly }));
+      }
+      if (launcher) launcher.shootPulse = 1.5; addShake(14); sfx.mstorm(); break;
+    }
+    case 'lstorm': {
+      const n = Math.max(2, Math.min(6, en.length));
+      for (let i = 0; i < n; i++) { const t = en[i]; if (t) effects.push(new Lightning(team, t.cx, t.cy, { dmg: 28, color, delay: i * 4 })); }
+      if (launcher) launcher.shootPulse = 1.5; addShake(14); sfx.lstorm(); break;
+    }
+    case 'nstorm': {
+      effects.push(new Tornado(lx, ly, color));
+      en.forEach(s => { applyDamage(s, team, 18 + power / 22); spawnImpact(s.cx, s.cy, color, 1); });
+      if (launcher) launcher.shootPulse = 1.5; addShake(18); sfx.nstorm(); break;
+    }
+    case 'nova':
+    default: {
+      effects.push(new Nova(lx, ly, color, 0.5));
+      areaAttack(team, 20 + power / 20, color);
+      if (launcher) launcher.shootPulse = 1.5; sfx.nova(); break;
+    }
+  }
+}
+
+/* ══ CLASES DE CANVAS ══ */
+
+// ── Projectile ───────────────────────────────────────────────────────────────
+class Projectile {
+  constructor(ft, fx, fy, opts = {}) {
+    this.team = ft;
+    this.x = Number.isFinite(fx) ? fx : (ft === 'a' ? 50 : 430);
+    this.y = Number.isFinite(fy) ? fy : 400;
+    this.color = opts.color || tColor(ft);
+    this.type = opts.proj || (ft === 'a' ? CFG.bulletA : CFG.bulletB);
+    this.damage = Number.isFinite(opts.damage) ? opts.damage : (2 + Math.random() * 6);
+    this.scale = Number.isFinite(opts.scale) ? opts.scale : 1;
+    this.done = false; this.trail = []; this.spin = 0; this.t = 0;
+    const targets = ft === 'a' ? state.soldiersB : state.soldiersA;
+    const valid = targets.filter(t => !t.dying && Number.isFinite(t.cx));
+    if (valid.length) {
+      const t = valid[Math.floor(Math.random() * valid.length)];
+      this.tx = t.cx; this.ty = t.cy; this.targetSoldier = t;
+    } else {
+      this.tx = ft === 'a' ? 380 + Math.random() * 60 : 40 + Math.random() * 60;
+      this.ty = 200 + Math.random() * 400; this.targetSoldier = null;
+    }
+    const dx = this.tx - this.x, dy = this.ty - this.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const spd = 7 + Math.random() * 4;
+    this.vx = dx / dist * spd; this.vy = dy / dist * spd;
+    this.angle = Math.atan2(dy, dx);
+    this.size = (this.type === 'star' ? 6 : 4.5) * this.scale;
+    spawnMuzzle(this.x, this.y, this.color, this.angle, 4);
+    // shootPulse solo lo activa launchAbility (regalo), no el disparo automático
+    if (opts.source && opts.giftShot) { opts.source.shootPulse = 1.4; }
+  }
+  update() {
+    this.t++;
+    this.trail.push({ x: this.x, y: this.y });
+    if (this.trail.length > 9) this.trail.shift();
+    this.x += this.vx; this.y += this.vy; this.spin += 0.28;
+    if (Math.hypot(this.tx - this.x, this.ty - this.y) < 8) {
+      this.done = true;
+      spawnImpact(this.x, this.y, this.color, this.scale * 0.8);
+      if (this.targetSoldier) applyDamage(this.targetSoldier, this.team, this.damage);
+    }
+  }
+  draw() {
+    // Estela simplificada — sin createRadialGradient por punto (muy costoso)
+    for (let i = 0; i < this.trail.length; i++) {
+      const p = this.trail[i];
+      const a = (i + 1) / (this.trail.length + 1);
+      const r = Math.max(0, this.size * 0.55 * a);
+      ctx.globalAlpha = a * 0.28;
+      ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(this.x, this.y);
+    ctx.shadowBlur = 12; ctx.shadowColor = this.color;
+
+    if (this.type === 'arrow') {
+      ctx.rotate(this.angle);
+      // Cuerpo de la flecha
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.moveTo(11 * this.scale, 0);
+      ctx.lineTo(-4 * this.scale, -3.5 * this.scale);
+      ctx.lineTo(-1 * this.scale, 0);
+      ctx.lineTo(-4 * this.scale, 3.5 * this.scale);
+      ctx.closePath(); ctx.fill();
+      // Línea del eje luminoso
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.moveTo(-8 * this.scale, 0); ctx.lineTo(8 * this.scale, 0); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+    } else if (this.type === 'circle') {
+      ctx.rotate(this.angle);
+      const pulse = 1 + Math.sin(this.t * 0.4) * 0.12;
+      // Núcleo brillante
+      const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size * pulse);
+      grd.addColorStop(0, '#fff');
+      grd.addColorStop(0.4, this.color);
+      grd.addColorStop(1, 'transparent');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(0, 0, this.size * pulse * 1.5, 0, Math.PI * 2); ctx.fill();
+      // Anillo exterior
+      ctx.strokeStyle = this.color; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.arc(0, 0, this.size * pulse * 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+    } else if (this.type === 'star') {
+      ctx.rotate(this.spin);
+      // Halo exterior pulsante
+      ctx.globalAlpha = 0.25 + Math.sin(this.t * 0.5) * 0.1;
+      ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(0, 0, this.size * 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      // Estrella con gradiente
+      const gs = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size);
+      gs.addColorStop(0, '#fff'); gs.addColorStop(0.5, this.color); gs.addColorStop(1, this.color + '88');
+      ctx.fillStyle = gs;
+      dStar(ctx, 0, 0, 5, this.size, this.size * 0.4); ctx.fill();
+
+    } else if (this.type === 'ice') {
+      ctx.rotate(this.spin * 0.5);
+      // Halo helado pulsante
+      ctx.globalAlpha = 0.22 + Math.sin(this.t * 0.4) * 0.08;
+      ctx.fillStyle = '#cdeeff';
+      ctx.beginPath(); ctx.arc(0, 0, this.size * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      // Cristal de hielo facetado (rombo)
+      const si = this.size * 1.3;
+      const gIce = ctx.createLinearGradient(0, -si, 0, si);
+      gIce.addColorStop(0, '#ffffff'); gIce.addColorStop(0.5, this.color); gIce.addColorStop(1, '#1f7fb8');
+      ctx.fillStyle = gIce;
+      ctx.beginPath();
+      ctx.moveTo(0, -si); ctx.lineTo(si * 0.55, 0); ctx.lineTo(0, si); ctx.lineTo(-si * 0.55, 0);
+      ctx.closePath(); ctx.fill();
+      // Faceta lateral más oscura (da volumen)
+      ctx.globalAlpha = 0.35; ctx.fillStyle = '#0d4f73';
+      ctx.beginPath(); ctx.moveTo(0, -si); ctx.lineTo(si * 0.55, 0); ctx.lineTo(0, si * 0.15); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      // Brillo central
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.globalAlpha = 0.75;
+      ctx.beginPath(); ctx.moveTo(0, -si * 0.6); ctx.lineTo(0, si * 0.6); ctx.stroke();
+      ctx.globalAlpha = 1;
+
+    } else { // magic
+      ctx.rotate(this.spin * 0.7);
+      const pulse = 1 + Math.sin(this.t * 0.45) * 0.2;
+      // Núcleo
+      const gm = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size * pulse);
+      gm.addColorStop(0, '#fff');
+      gm.addColorStop(0.45, this.color);
+      gm.addColorStop(1, 'transparent');
+      ctx.fillStyle = gm;
+      ctx.beginPath(); ctx.arc(0, 0, this.size * pulse * 1.8, 0, Math.PI * 2); ctx.fill();
+      // Cruz de energía giratoria
+      ctx.strokeStyle = this.color; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.55;
+      for (let k = 0; k < 4; k++) {
+        const ang = k * Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * this.size * 0.5, Math.sin(ang) * this.size * 0.5);
+        ctx.lineTo(Math.cos(ang) * this.size * 2.2, Math.sin(ang) * this.size * 2.2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.shadowBlur = 0; ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
+// ── ImpactParticle: chispas con gravedad y forma elongada ────────────────────
+class ImpactParticle {
+  constructor(x, y, color, scale) {
+    this.x = x; this.y = y; this.color = color;
+    const ang = Math.random() * Math.PI * 2;
+    const spd = (2 + Math.random() * 7) * scale;
+    this.vx = Math.cos(ang) * spd;
+    this.vy = Math.sin(ang) * spd - 1.5 * scale;
+    this.life = 1; this.size = (1.2 + Math.random() * 2.5) * scale;
+    this.angle = ang;
+  }
+  update() { this.x += this.vx; this.y += this.vy; this.vy += 0.18; this.vx *= 0.97; this.life -= 0.055; }
+  draw() {
+    const a = Math.max(0, this.life); if (!a) return;
+    const len = Math.max(1, Math.hypot(this.vx, this.vy) * 0.85);
+    const ang = Math.atan2(this.vy, this.vx);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.translate(this.x, this.y); ctx.rotate(ang);
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, len, Math.max(0.5, this.size * 0.4 * a), 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Núcleo blanco pequeño — barato y da brillo
+    ctx.globalAlpha = a * 0.7;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(len * 0.2, 0, Math.max(0.3, this.size * 0.28 * a), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
+// ── ShockRing: onda de impacto con relámpagos de energía ────────────────────
+class ShockRing {
+  constructor(x, y, color, scale) {
+    this.x = x; this.y = y; this.color = color; this.scale = scale || 1;
+    this.r = 2; this.grow = 16 * this.scale;
+    this.life = 1; this.dead = false;
+    // Relámpagos radiales (más impacto visual que fragmentos)
+    this.bolts = Array.from({ length: 6 }, (_, i) => ({
+      ang: (i / 6) * Math.PI * 2 + Math.random() * 0.5,
+      segs: Array.from({ length: 4 }, () => ({ jitter: (Math.random() - 0.5) * 14 * this.scale }))
+    }));
+  }
+  update() {
+    this.r += this.grow; this.grow *= 0.82; this.life -= 0.09;
+    if (this.life <= 0) this.dead = true;
+  }
+  draw() {
+    if (this.life <= 0) return;
+    const a = Math.max(0, this.life);
+    const r = Math.max(0, this.r);
+    ctx.save();
+    // Flash blanco en el centro (solo al inicio)
+    if (a > 0.7) {
+      const fA = (a - 0.7) / 0.3;
+      ctx.globalAlpha = fA * 0.7;
+      const gf = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, r * 0.5 * fA + 6);
+      gf.addColorStop(0, '#fff');
+      gf.addColorStop(0.5, this.color + 'aa');
+      gf.addColorStop(1, 'transparent');
+      ctx.fillStyle = gf;
+      ctx.beginPath(); ctx.arc(this.x, this.y, r * 0.5 * fA + 6, 0, Math.PI * 2); ctx.fill();
+    }
+    // Onda principal
+    ctx.globalAlpha = a * 0.8;
+    ctx.shadowBlur = 12; ctx.shadowColor = this.color;
+    ctx.strokeStyle = this.color;
+    ctx.lineWidth = Math.max(0.5, 4.5 * a * this.scale);
+    ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.stroke();
+    // Onda interna brillante
+    ctx.globalAlpha = a * 0.4;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(0.5, 1.5 * a); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(this.x, this.y, r * 0.65, 0, Math.PI * 2); ctx.stroke();
+    // Relámpagos (rayos zigzag desde centro hacia el anillo)
+    ctx.globalAlpha = a * 0.75;
+    ctx.strokeStyle = this.color; ctx.lineWidth = Math.max(0.5, 1.8 * a * this.scale);
+    ctx.shadowBlur = 8; ctx.shadowColor = this.color;
+    this.bolts.forEach(bolt => {
+      const totalSegs = bolt.segs.length;
+      ctx.beginPath();
+      ctx.moveTo(this.x, this.y);
+      bolt.segs.forEach((seg, si) => {
+        const t = (si + 1) / totalSegs;
+        const bx = this.x + Math.cos(bolt.ang) * r * t + Math.cos(bolt.ang + Math.PI / 2) * seg.jitter * a;
+        const by = this.y + Math.sin(bolt.ang) * r * t + Math.sin(bolt.ang + Math.PI / 2) * seg.jitter * a;
+        ctx.lineTo(bx, by);
+      });
+      ctx.stroke();
+    });
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+}
+
+// ── MuzzleSpark: destello de cañón como líneas cortas ───────────────────────
+class MuzzleSpark {
+  constructor(x, y, color, angle) {
+    const a = (angle == null ? Math.random() * Math.PI * 2 : angle) + (Math.random() - 0.5) * 0.9;
+    const spd = 1.5 + Math.random() * 4;
+    this.x = x; this.y = y; this.color = color;
+    this.vx = Math.cos(a) * spd; this.vy = Math.sin(a) * spd;
+    this.life = 1; this.size = 1 + Math.random() * 1.8;
+    this.angle = a;
+  }
+  update() { this.x += this.vx; this.y += this.vy; this.vx *= 0.85; this.vy *= 0.85; this.life -= 0.14; }
+  draw() {
+    const a = Math.max(0, this.life); if (!a) return;
+    const len = Math.max(1, Math.hypot(this.vx, this.vy) * 1.4);
+    ctx.save(); ctx.globalAlpha = a * 0.85;
+    ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+    ctx.strokeStyle = this.color; ctx.lineWidth = this.size * a;
+    ctx.beginPath(); ctx.moveTo(-len * 0.4, 0); ctx.lineTo(len, 0); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
+// ── FloatText ────────────────────────────────────────────────────────────────
+class FloatText {
+  constructor(x, y, text, color) {
+    this.x = x; this.y = y; this.text = String(text); this.color = color || '#fff';
+    this.life = 1; this.vy = -1.1; this.scale = 1.4;
+  }
+  update() { this.y += this.vy; this.vy *= 0.96; this.life -= 0.02; this.scale = Math.max(1, this.scale - 0.025); }
+  draw() {
+    if (this.life <= 0) return;
+    const a = Math.max(0, this.life);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.translate(this.x, this.y); ctx.scale(this.scale, this.scale);
+    ctx.fillStyle = this.color; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 3.5;
+    ctx.font = 'bold 16px "Cinzel",serif'; ctx.textAlign = 'center';
+    ctx.shadowBlur = 10; ctx.shadowColor = this.color;
+    ctx.strokeText(this.text, 0, 0); ctx.fillText(this.text, 0, 0);
+    ctx.restore(); ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  }
+}
+
+// ── HealParticle: cruz de vida que expande y desvanece + orbe flotante ───────
+class HealParticle {
+  constructor(x, y) {
+    this.x = x; this.y = y;
+    this.r = 2; this.life = 1; this.spin = Math.random() * Math.PI;
+    this.type = Math.random() < 0.5 ? 'cross' : 'orb';
+    if (this.type === 'orb') {
+      const ang = Math.random() * Math.PI * 2;
+      this.vx = Math.cos(ang) * (1.2 + Math.random() * 2);
+      this.vy = Math.sin(ang) * (1.2 + Math.random() * 2) - 1.5;
+      this.sr = 3 + Math.random() * 4;
+    }
+  }
+  update() {
+    if (this.type === 'cross') { this.r += 1.8; this.life -= 0.055; }
+    else { this.x += this.vx; this.y += this.vy; this.vy *= 0.95; this.life -= 0.04; }
+  }
+  draw() {
+    if (this.life <= 0) return;
+    const a = Math.max(0, this.life);
+    ctx.save();
+    ctx.shadowBlur = 10; ctx.shadowColor = '#4cd964';
+    if (this.type === 'cross') {
+      ctx.globalAlpha = a * 0.85;
+      ctx.translate(this.x, this.y); ctx.rotate(this.spin);
+      // Cruz principal
+      ctx.strokeStyle = '#4cd964'; ctx.lineWidth = Math.max(1, 3.5 * a);
+      const arm = this.r;
+      ctx.beginPath();
+      ctx.moveTo(-arm, 0); ctx.lineTo(arm, 0);
+      ctx.moveTo(0, -arm); ctx.lineTo(0, arm);
+      ctx.stroke();
+      // Núcleo brillante
+      ctx.globalAlpha = a * 0.5;
+      ctx.fillStyle = '#a8ff78';
+      ctx.beginPath(); ctx.arc(0, 0, this.r * 0.3, 0, Math.PI * 2); ctx.fill();
+      // Anillo exterior
+      ctx.globalAlpha = a * 0.25;
+      ctx.strokeStyle = '#a8ff78'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, this.r * 1.4, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.globalAlpha = a * 0.9;
+      const grd = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.sr);
+      grd.addColorStop(0, '#fff');
+      grd.addColorStop(0.4, '#a8ff78');
+      grd.addColorStop(1, '#4cd96400');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.sr * (0.6 + a * 0.4), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+}
+
+// ── Nova: explosión de energía con orbes que salen disparados ────────────────
+class Nova {
+  constructor(x, y, color, speed) {
+    this.x = x; this.y = y; this.color = color;
+    this.life = 1; this.dead = false;
+    this.speed = speed || 1;
+    this.r = 2; this.grow = 18 * this.speed;
+    this.spin = Math.random() * Math.PI * 2;
+    // Orbes que salen en explosión
+    this.orbs = Array.from({ length: 8 }, (_, i) => {
+      const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
+      return {
+        ang, r: 4 + Math.random() * 8,
+        spd: (5 + Math.random() * 7) * this.speed,
+        dist: 0, life: 1 + Math.random() * 0.3
+      };
+    });
+    spawnMuzzle(x, y, color, null, 3);
+  }
+  update() {
+    this.r += this.grow; this.grow *= 0.88;
+    this.life -= 0.042;
+    this.spin += 0.06;
+    this.orbs.forEach(o => { o.dist += o.spd; o.spd *= 0.92; o.life -= 0.048; });
+    if (this.life <= 0) this.dead = true;
+  }
+  draw() {
+    if (this.life <= 0) return;
+    const a = Math.max(0, this.life);
+    ctx.save();
+    // Flash central explosivo
+    if (a > 0.55) {
+      const flashA = (a - 0.55) / 0.45;
+      ctx.globalAlpha = flashA * 1.0;
+      const gc = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, 36 * flashA * this.speed);
+      gc.addColorStop(0, '#fff');
+      gc.addColorStop(0.3, this.color);
+      gc.addColorStop(0.7, this.color + '66');
+      gc.addColorStop(1, 'transparent');
+      ctx.fillStyle = gc;
+      ctx.beginPath(); ctx.arc(this.x, this.y, 36 * flashA * this.speed, 0, Math.PI * 2); ctx.fill();
+    }
+    // Anillo principal — doble (grueso + fino)
+    const r = Math.max(0, this.r);
+    ctx.globalAlpha = a * 0.8;
+    ctx.shadowBlur = 18; ctx.shadowColor = this.color;
+    ctx.strokeStyle = this.color;
+    ctx.lineWidth = Math.max(1, 6 * a * this.speed);
+    ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI * 2); ctx.stroke();
+    // Segundo anillo desplazado (eco visual)
+    ctx.globalAlpha = a * 0.25;
+    ctx.lineWidth = Math.max(0.5, 3 * a * this.speed);
+    ctx.beginPath(); ctx.arc(this.x, this.y, r * 1.18, 0, Math.PI * 2); ctx.stroke();
+    // Anillo interior blanco
+    ctx.globalAlpha = a * 0.5;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(0.5, 2.5 * a); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(this.x, this.y, Math.max(0, r * 0.52), 0, Math.PI * 2); ctx.stroke();
+    // Orbes volando con estela
+    ctx.shadowBlur = 10; ctx.shadowColor = this.color;
+    this.orbs.forEach(o => {
+      if (o.life <= 0) return;
+      const ox = this.x + Math.cos(o.ang) * o.dist;
+      const oy = this.y + Math.sin(o.ang) * o.dist;
+      const orbA = Math.min(a, o.life);
+      // Estela del orbe
+      const ox2 = this.x + Math.cos(o.ang) * Math.max(0, o.dist - o.spd * 3);
+      const oy2 = this.y + Math.sin(o.ang) * Math.max(0, o.dist - o.spd * 3);
+      ctx.globalAlpha = orbA * 0.35;
+      ctx.strokeStyle = this.color; ctx.lineWidth = Math.max(0.5, o.r * o.life * 0.5);
+      ctx.beginPath(); ctx.moveTo(ox2, oy2); ctx.lineTo(ox, oy); ctx.stroke();
+      // Orbe principal
+      ctx.globalAlpha = orbA * 0.9;
+      ctx.fillStyle = this.color;
+      ctx.beginPath(); ctx.arc(ox, oy, Math.max(0.5, o.r * o.life), 0, Math.PI * 2); ctx.fill();
+      // Núcleo blanco
+      ctx.globalAlpha = orbA * 0.6;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ox, oy, Math.max(0.3, o.r * o.life * 0.45), 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+}
+
+// ── Tornado: vórtice giratorio con escombros orbitando (habilidad definitiva) ─
+class Tornado {
+  constructor(x, y, color) {
+    this.x = x; this.y = y; this.color = color;
+    this.t = 0; this.life = 1; this.dead = false;
+    this.rings = Array.from({ length: 5 }, (_, i) => ({
+      yOff: -i * 13, baseR: 50 - i * 7,
+      spin: (i % 2 === 0 ? 1 : -1) * (0.9 + i * 0.15),
+      phase: Math.random() * Math.PI * 2
+    }));
+    this.bits = Array.from({ length: 12 }, () => ({
+      ang: Math.random() * Math.PI * 2, r: 18 + Math.random() * 42,
+      h: Math.random() * 60 - 30, spd: 0.07 + Math.random() * 0.07
+    }));
+    spawnMuzzle(x, y, color, null, 4);
+  }
+  update() {
+    this.t++;
+    this.life -= 0.013;
+    if (this.life <= 0) this.dead = true;
+  }
+  draw() {
+    const a = Math.max(0, this.life);
+    if (!a) return;
+    const grow = Math.min(1, this.t / 12);
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    // Resplandor base
+    ctx.globalAlpha = a * 0.32;
+    const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, 64 * grow);
+    gg.addColorStop(0, this.color + 'aa'); gg.addColorStop(1, 'transparent');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 64 * grow, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    // Anillos del embudo girando en direcciones opuestas
+    ctx.shadowBlur = 14; ctx.shadowColor = this.color;
+    this.rings.forEach(r => {
+      const ry = r.yOff * grow;
+      const rad = r.baseR * grow;
+      const rot = this.t * 0.07 * r.spin + r.phase;
+      ctx.globalAlpha = a * 0.55;
+      ctx.strokeStyle = this.color; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(0, ry, Math.max(0, rad), Math.max(0, rad * 0.32), rot, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = a * 0.3;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(0, ry, Math.max(0, rad * 0.7), Math.max(0, rad * 0.22), rot, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.shadowBlur = 0;
+    // Escombros orbitando
+    ctx.globalAlpha = a * 0.9;
+    this.bits.forEach(b => {
+      const ang = b.ang + this.t * b.spd;
+      const r = b.r * grow;
+      const bx = Math.cos(ang) * r;
+      const by = b.h * grow * 0.55 + Math.sin(ang) * r * 0.32;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(bx, by, 1.7, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+}
+
+// ── Beam: rayo láser con carga inicial ───────────────────────────────────────
+class Beam {
+  constructor(team, tx, ty, opts = {}) {
+    this.team = team; this.tx = tx; this.ty = ty; this.color = opts.color || tColor(team);
+    this.dmg = opts.dmg || 55; this.delay = opts.delay || 0;
+    this.ox = Number.isFinite(opts.ox) ? opts.ox : (team === 'a' ? 10 : 470);
+    this.oy = Number.isFinite(opts.oy) ? opts.oy : ty;
+    this.life = 1; this.dead = false; this.hitDone = false; this.chargeT = 0;
+    if (this.delay <= 0) spawnMuzzle(this.ox, this.oy, this.color, Math.atan2(ty - this.oy, tx - this.ox), 6);
+  }
+  update() {
+    if (this.delay > 0) { this.delay--; if (this.delay <= 0) spawnMuzzle(this.ox, this.oy, this.color, Math.atan2(this.ty - this.oy, this.tx - this.ox), 6); return; }
+    this.chargeT++;
+    if (!this.hitDone) {
+      this.hitDone = true;
+      const en = (this.team === 'a' ? state.soldiersB : state.soldiersA).filter(s => !s.dying);
+      let best = null, bd = 1e9;
+      en.forEach(s => { const d = Math.hypot(s.cx - this.tx, s.cy - this.ty); if (d < bd) { bd = d; best = s; } });
+      if (best) applyDamage(best, this.team, this.dmg);
+      spawnImpact(this.tx, this.ty, this.color, 1.5); spawnShock(this.tx, this.ty, this.color, 1.2); addShake(8);
+    }
+    this.life -= 0.09; if (this.life <= 0) this.dead = true;
+  }
+  draw() {
+    if (this.delay > 0 || this.life <= 0) return;
+    const a = Math.max(0, this.life);
+    const flicker = 0.85 + Math.sin(this.chargeT * 0.8) * 0.15;
+    ctx.save();
+    // Aura exterior amplia
+    ctx.globalAlpha = a * 0.14 * flicker; ctx.strokeStyle = this.color;
+    ctx.lineWidth = Math.max(1, 44 * a * flicker); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.moveTo(this.ox, this.oy); ctx.lineTo(this.tx, this.ty); ctx.stroke();
+    ctx.globalAlpha = a * 0.22 * flicker; ctx.lineWidth = Math.max(1, 24 * a * flicker);
+    ctx.beginPath(); ctx.moveTo(this.ox, this.oy); ctx.lineTo(this.tx, this.ty); ctx.stroke();
+    // Cuerpo del rayo — color vivo
+    ctx.globalAlpha = a * 0.9 * flicker; ctx.shadowBlur = 18; ctx.shadowColor = this.color;
+    ctx.strokeStyle = this.color; ctx.lineWidth = Math.max(1, 8 * a * flicker);
+    ctx.beginPath(); ctx.moveTo(this.ox, this.oy); ctx.lineTo(this.tx, this.ty); ctx.stroke();
+    // Rayo secundario ligeramente desplazado (efecto eléctrico)
+    ctx.globalAlpha = a * 0.45 * flicker; ctx.lineWidth = Math.max(1, 3 * a);
+    ctx.beginPath(); ctx.moveTo(this.ox + 2, this.oy - 1); ctx.lineTo(this.tx - 2, this.ty + 1); ctx.stroke();
+    // Núcleo blanco central
+    ctx.globalAlpha = a * 0.95; ctx.strokeStyle = '#fff';
+    ctx.lineWidth = Math.max(0.5, 2.5 * a); ctx.shadowBlur = 6; ctx.shadowColor = '#fff';
+    ctx.beginPath(); ctx.moveTo(this.ox, this.oy); ctx.lineTo(this.tx, this.ty); ctx.stroke();
+    // Flash de impacto en el punto de llegada
+    if (a > 0.4) {
+      ctx.globalAlpha = a * 0.6;
+      const gEnd = ctx.createRadialGradient(this.tx, this.ty, 0, this.tx, this.ty, 18 * a);
+      gEnd.addColorStop(0, '#fff'); gEnd.addColorStop(0.5, this.color); gEnd.addColorStop(1, 'transparent');
+      ctx.fillStyle = gEnd; ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(this.tx, this.ty, 18 * a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+}
+
+// ── Lightning: rayo real en zigzag que cae del cielo ─────────────────────────
+class Lightning {
+  constructor(team, tx, ty, opts = {}) {
+    this.team = team; this.tx = tx; this.ty = ty; this.color = opts.color || tColor(team);
+    this.dmg = opts.dmg || 28; this.delay = opts.delay || 0;
+    this.ox = tx + (Math.random() - 0.5) * 16;
+    this.oy = Math.max(20, ZONE.top - 70);
+    this.life = 1; this.dead = false; this.hitDone = false;
+    this.segs = this.delay > 0 ? null : this.buildPath();
+    if (this.delay <= 0) spawnMuzzle(this.tx, this.ty, this.color, -Math.PI / 2, 4);
+  }
+  buildPath() {
+    const n = 7, pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const spread = Math.sin(t * Math.PI) * 24;
+      const jitter = (i > 0 && i < n) ? (Math.random() - 0.5) * spread : 0;
+      pts.push({ x: this.ox + (this.tx - this.ox) * t + jitter, y: this.oy + (this.ty - this.oy) * t });
+    }
+    return pts;
+  }
+  update() {
+    if (this.delay > 0) { this.delay--; if (this.delay <= 0) { this.segs = this.buildPath(); spawnMuzzle(this.tx, this.ty, this.color, -Math.PI / 2, 4); } return; }
+    if (!this.hitDone) {
+      this.hitDone = true;
+      const en = (this.team === 'a' ? state.soldiersB : state.soldiersA).filter(s => !s.dying);
+      let best = null, bd = 1e9;
+      en.forEach(s => { const d = Math.hypot(s.cx - this.tx, s.cy - this.ty); if (d < bd) { bd = d; best = s; } });
+      if (best) applyDamage(best, this.team, this.dmg);
+      spawnImpact(this.tx, this.ty, this.color, 1.3); spawnImpact(this.tx, this.ty, '#fff', 0.8);
+      spawnShock(this.tx, this.ty, this.color, 1.1); addShake(8);
+    }
+    this.life -= 0.17; if (this.life <= 0) this.dead = true;
+  }
+  draw() {
+    if (this.delay > 0 || this.life <= 0 || !this.segs) return;
+    const a = Math.max(0, this.life);
+    const flicker = Math.random() < 0.2 ? 0.4 : 1;
+    ctx.save();
+    // Halo exterior ancho
+    ctx.globalAlpha = a * 0.18 * flicker; ctx.strokeStyle = this.color; ctx.lineWidth = 14; ctx.shadowBlur = 0;
+    ctx.beginPath(); this.segs.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+    // Cuerpo del rayo
+    ctx.globalAlpha = a * 0.9 * flicker; ctx.shadowBlur = 16; ctx.shadowColor = this.color;
+    ctx.strokeStyle = this.color; ctx.lineWidth = 3.5 * a;
+    ctx.beginPath(); this.segs.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+    // Núcleo blanco brillante
+    ctx.globalAlpha = a * flicker; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4 * a; ctx.shadowBlur = 8; ctx.shadowColor = '#fff';
+    ctx.beginPath(); this.segs.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+    // Destello de impacto
+    if (a > 0.45) {
+      ctx.globalAlpha = a * 0.7; ctx.shadowBlur = 0;
+      const gEnd = ctx.createRadialGradient(this.tx, this.ty, 0, this.tx, this.ty, 20 * a);
+      gEnd.addColorStop(0, '#fff'); gEnd.addColorStop(0.5, this.color); gEnd.addColorStop(1, 'transparent');
+      ctx.fillStyle = gEnd;
+      ctx.beginPath(); ctx.arc(this.tx, this.ty, 20 * a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+}
+
+// ── Meteor: bola ardiente con estela de fuego real ──────────────────────────
+class Meteor {
+  constructor(team, tx, ty, opts = {}) {
+    this.team = team; this.tx = tx; this.ty = ty; this.color = opts.color || tColor(team);
+    this.dmg = opts.dmg || 42; this.splash = opts.splash || 52; this.delay = opts.delay || 0;
+    this.mode = opts.mode || 'fall';
+    if (this.mode === 'throw') {
+      this.x = Number.isFinite(opts.ox) ? opts.ox : (team === 'a' ? 60 : 420);
+      this.y = Number.isFinite(opts.oy) ? opts.oy : ty;
+    } else {
+      const baseX = Number.isFinite(opts.ox) ? opts.ox : tx + (team === 'a' ? -110 : 110);
+      this.x = baseX; this.y = -30;
+    }
+    const dx = this.tx - this.x, dy = this.ty - this.y, dist = Math.hypot(dx, dy) || 1;
+    const spd = this.mode === 'throw' ? 9 : 12;
+    this.vx = dx / dist * spd; this.vy = dy / dist * spd;
+    this.trail = []; this.dead = false; this.exploded = false; this.cast = false;
+    this.castX = Number.isFinite(opts.ox) ? opts.ox : null;
+    this.castY = Number.isFinite(opts.oy) ? opts.oy : null;
+    this.t = 0;
+  }
+  update() {
+    if (this.delay > 0) { this.delay--; return; }
+    if (!this.cast) { this.cast = true; if (this.castX != null) spawnMuzzle(this.castX, this.castY, this.color, Math.atan2(this.vy, this.vx), 5); }
+    this.t++;
+    this.trail.push({ x: this.x, y: this.y, vx: this.vx, vy: this.vy });
+    if (this.trail.length > 14) this.trail.shift();
+    this.x += this.vx; this.y += this.vy;
+    if (Math.hypot(this.tx - this.x, this.ty - this.y) < 12 && !this.exploded) {
+      this.exploded = true;
+      spawnImpact(this.tx, this.ty, this.color, 2.2); spawnImpact(this.tx, this.ty, '#ff8c00', 1.5);
+      spawnShock(this.tx, this.ty, '#ff8c00', 1.6); effects.push(new Nova(this.tx, this.ty, this.color, 0.8)); addShake(12);
+      const en = (this.team === 'a' ? state.soldiersB : state.soldiersA).filter(s => !s.dying);
+      en.forEach(s => { const d = Math.hypot(s.cx - this.tx, s.cy - this.ty); if (d <= this.splash) applyDamage(s, this.team, this.dmg * (1 - d / this.splash * 0.5)); });
+      this.dead = true;
+    }
+  }
+  draw() {
+    if (this.delay > 0) return;
+    // Estela de fuego dramática
+    const colors = [this.color, '#ff5500', '#ff8c00', '#ffcc00'];
+    this.trail.forEach((p, i) => {
+      const a = (i + 1) / (this.trail.length + 1);
+      const ci = Math.floor((1 - a) * (colors.length - 1));
+      ctx.globalAlpha = a * 0.6;
+      ctx.fillStyle = colors[ci] || colors[0];
+      const r = Math.max(1, 10 * a * (0.8 + Math.random() * 0.4));
+      ctx.beginPath(); ctx.arc(p.x + (Math.random()-0.5)*3, p.y + (Math.random()-0.5)*3, r, 0, Math.PI * 2); ctx.fill();
+      // núcleo brillante en los últimos puntos
+      if (a > 0.65) {
+        ctx.globalAlpha = a * 0.35;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.35, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+    ctx.save();
+    // Aura exterior del meteoro
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#ff6600';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    // Núcleo del meteoro con gradiente
+    const gm = ctx.createRadialGradient(this.x - 2, this.y - 3, 0, this.x, this.y, 10);
+    gm.addColorStop(0, '#fff'); gm.addColorStop(0.25, '#ffe066'); gm.addColorStop(0.6, '#ff5500'); gm.addColorStop(1, this.color + 'aa');
+    ctx.fillStyle = gm; ctx.shadowBlur = 22; ctx.shadowColor = '#ff6600';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore(); ctx.shadowBlur = 0;
+  }
+}
+
+// ── Missile: misil teledirigido con estela de humo y motor encendido ────────
+class Missile {
+  constructor(team, fx, fy, opts = {}) {
+    this.team = team; this.color = opts.color || tColor(team);
+    this.x = Number.isFinite(fx) ? fx : (team === 'a' ? 50 : 430);
+    this.y = Number.isFinite(fy) ? fy : 400;
+    this.damage = Number.isFinite(opts.damage) ? opts.damage : 16;
+    this.splash = opts.splash || 40;
+    this.done = false; this.dead = false; this.trail = []; this.t = 0;
+    const targets = team === 'a' ? state.soldiersB : state.soldiersA;
+    const valid = targets.filter(s => !s.dying && Number.isFinite(s.cx));
+    if (valid.length) { const t = valid[Math.floor(Math.random() * valid.length)]; this.tx = t.cx; this.ty = t.cy; }
+    else { this.tx = team === 'a' ? 400 : 80; this.ty = 200 + Math.random() * 400; }
+    // Despega hacia arriba y luego gira a buscar el objetivo (como un misil real)
+    this.angle = -Math.PI / 2 + (team === 'a' ? 0.55 : -0.55) + (Math.random() - 0.5) * 0.3;
+    this.speed = 2.5; this.maxSpeed = 7.5 + Math.random() * 1.2; this.turnRate = 0.065;
+    if (opts.source) opts.source.shootPulse = 1.4;
+    spawnMuzzle(this.x, this.y, '#ffcc66', this.angle, 4);
+  }
+  update() {
+    if (this.done) { this.dead = true; return; }
+    this.t++;
+    this.speed = Math.min(this.maxSpeed, this.speed + 0.32);
+    const desired = Math.atan2(this.ty - this.y, this.tx - this.x);
+    let diff = desired - this.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    this.angle += Math.max(-this.turnRate, Math.min(this.turnRate, diff));
+    this.x += Math.cos(this.angle) * this.speed;
+    this.y += Math.sin(this.angle) * this.speed;
+    if (this.t % 2 === 0) this.trail.push({ x: this.x - Math.cos(this.angle) * 7, y: this.y - Math.sin(this.angle) * 7, r: 2 + Math.random() * 2 });
+    if (this.trail.length > 16) this.trail.shift();
+    if (Math.hypot(this.tx - this.x, this.ty - this.y) < 11 || this.t > 170) this.explode();
+  }
+  explode() {
+    this.done = true; this.dead = true;
+    spawnImpact(this.x, this.y, this.color, 1.7); spawnImpact(this.x, this.y, '#ffcc66', 1.3);
+    spawnShock(this.x, this.y, '#ffaa33', 1.4);
+    effects.push(new Nova(this.x, this.y, this.color, 0.7));
+    addShake(10);
+    const en = (this.team === 'a' ? state.soldiersB : state.soldiersA).filter(s => !s.dying);
+    en.forEach(s => { const d = Math.hypot(s.cx - this.x, s.cy - this.y); if (d <= this.splash) applyDamage(s, this.team, this.damage * (1 - d / this.splash * 0.5)); });
+  }
+  draw() {
+    if (this.done) return;
+    // Estela de humo
+    this.trail.forEach((p, i) => {
+      const a = (i + 1) / (this.trail.length + 1);
+      ctx.globalAlpha = a * 0.32; ctx.fillStyle = '#ccc';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1.5 - a * 0.6), 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+    // Llama del motor
+    ctx.globalAlpha = 0.85;
+    const gf = ctx.createRadialGradient(-9, 0, 0, -9, 0, 7);
+    gf.addColorStop(0, '#fff'); gf.addColorStop(0.4, '#ffcc33'); gf.addColorStop(1, 'transparent');
+    ctx.fillStyle = gf; ctx.beginPath(); ctx.arc(-9, 0, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    // Cuerpo del misil
+    ctx.shadowBlur = 10; ctx.shadowColor = this.color;
+    ctx.fillStyle = '#e7e7ea';
+    ctx.beginPath();
+    ctx.moveTo(11, 0); ctx.lineTo(2, -3.2); ctx.lineTo(-8, -3.2); ctx.lineTo(-8, 3.2); ctx.lineTo(2, 3.2);
+    ctx.closePath(); ctx.fill();
+    // Punta (ojiva) con color de equipo
+    ctx.fillStyle = this.color;
+    ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(2, -3.2); ctx.lineTo(2, 3.2); ctx.closePath(); ctx.fill();
+    // Aletas traseras
+    ctx.fillStyle = '#8a8a90';
+    ctx.beginPath(); ctx.moveTo(-8, -3.2); ctx.lineTo(-13, -6.5); ctx.lineTo(-6, -3.2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-8, 3.2); ctx.lineTo(-13, 6.5); ctx.lineTo(-6, 3.2); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
+// ── Poison: nube tóxica con burbujas que suben ───────────────────────────────
+class PoisonBubble {
+  constructor(x, y, color) {
+    this.x = x + (Math.random() - 0.5) * 40;
+    this.y = y + Math.random() * 10;
+    this.vy = -(0.4 + Math.random() * 0.7);
+    this.vx = (Math.random() - 0.5) * 0.5;
+    this.r = 2 + Math.random() * 4;
+    this.life = 1; this.color = color;
+  }
+  get dead() { return this.life <= 0; }
+  update() { this.x += this.vx; this.y += this.vy; this.life -= 0.025; }
+  draw() {
+    const a = Math.max(0, this.life);
+    ctx.save(); ctx.globalAlpha = a * 0.65;
+    ctx.strokeStyle = this.color; ctx.lineWidth = 1;
+    ctx.shadowBlur = 6; ctx.shadowColor = this.color;
+    ctx.beginPath(); ctx.arc(this.x, this.y, Math.max(0, this.r), 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = a * 0.2; ctx.fillStyle = this.color;
+    ctx.fill();
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+}
+
+class Poison {
+  constructor(team, tx, ty, opts = {}) {
+    this.team = team; this.tx = tx; this.ty = ty; this.color = opts.color || '#7cff5a';
+    this.dmg = opts.dmg || 8; this.ticksLeft = opts.ticks || 5; this.tickRate = 18; this.tickT = 0;
+    this.delay = opts.delay || 0;
+    this.ox = Number.isFinite(opts.ox) ? opts.ox : this.tx;
+    this.oy = Number.isFinite(opts.oy) ? opts.oy : this.ty - 200;
+    this.x = this.ox; this.y = this.oy; this.travel = 1; this.r = 32; this.dead = false; this.cast = false;
+    this.bubbles = [];
+  }
+  update() {
+    if (this.delay > 0) { this.delay--; return; }
+    if (!this.cast) { this.cast = true; spawnMuzzle(this.ox, this.oy, this.color, null, 5); }
+    if (this.travel > 0) {
+      this.travel -= 0.09;
+      this.x = this.ox + (this.tx - this.ox) * (1 - this.travel);
+      this.y = this.oy + (this.ty - this.oy) * (1 - this.travel);
+      if (this.travel <= 0) { this.x = this.tx; this.y = this.ty; spawnImpact(this.tx, this.ty, this.color, 1); }
+      return;
+    }
+    this.tickT++;
+    // Burbujas tóxicas flotantes
+    if (Math.random() < 0.3) this.bubbles.push(new PoisonBubble(this.tx, this.ty + this.r * 0.6, this.color));
+    this.bubbles = this.bubbles.filter(b => { b.update(); return !b.dead; });
+
+    if (this.tickT >= this.tickRate) {
+      this.tickT = 0; this.ticksLeft--;
+      const en = (this.team === 'a' ? state.soldiersB : state.soldiersA).filter(s => !s.dying);
+      en.forEach(s => { const d = Math.hypot(s.cx - this.tx, s.cy - this.ty); if (d <= this.r) { applyDamage(s, this.team, this.dmg); spawnImpact(s.cx, s.cy, this.color, 0.5); } });
+      if (this.ticksLeft <= 0) this.dead = true;
+    }
+  }
+  draw() {
+    if (this.delay > 0) return;
+    if (this.travel > 0) {
+      // Proyectil en vuelo: orbe tóxico
+      ctx.save();
+      const gp = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, 8);
+      gp.addColorStop(0, '#fff'); gp.addColorStop(0.4, this.color); gp.addColorStop(1, 'transparent');
+      ctx.fillStyle = gp; ctx.shadowBlur = 14; ctx.shadowColor = this.color;
+      ctx.beginPath(); ctx.arc(this.x, this.y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); ctx.shadowBlur = 0; return;
+    }
+    // Nube tóxica en el suelo
+    const pulse = 0.5 + 0.5 * Math.sin(this.tickT / this.tickRate * Math.PI * 2);
+    ctx.save();
+    const gc = ctx.createRadialGradient(this.tx, this.ty, 0, this.tx, this.ty, this.r);
+    gc.addColorStop(0, this.color + '55'); gc.addColorStop(0.6, this.color + '33'); gc.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 0.55 + 0.15 * pulse;
+    ctx.fillStyle = gc; ctx.shadowBlur = 18; ctx.shadowColor = this.color;
+    ctx.beginPath(); ctx.arc(this.tx, this.ty, this.r * (1 + pulse * 0.08), 0, Math.PI * 2); ctx.fill();
+    // Anillo exterior
+    ctx.globalAlpha = 0.3 + 0.2 * pulse;
+    ctx.strokeStyle = this.color; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(this.tx, this.ty, this.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    this.bubbles.forEach(b => b.draw());
+  }
+}
+
+function dStar(c, cx, cy, sp, or_, ir) {
+  let rot = Math.PI / 2 * 3; const step = Math.PI / sp;
+  c.beginPath(); c.moveTo(cx, cy - or_);
+  for (let i = 0; i < sp; i++) {
+    c.lineTo(cx + Math.cos(rot) * or_, cy + Math.sin(rot) * or_); rot += step;
+    c.lineTo(cx + Math.cos(rot) * ir, cy + Math.sin(rot) * ir); rot += step;
+  }
+  c.lineTo(cx, cy - or_); c.closePath();
+}
+
+const MAX_PARTICLES  = 80;
+const MAX_PROJECTILES = 60;  // más soldados disparando = necesita más espacio
+const MAX_EFFECTS    = 16;
+
+function spawnImpact(x, y, color, scale) {
+  if (particles.length >= MAX_PARTICLES) return;
+  const s = scale || 1;
+  const n = Math.min(9, MAX_PARTICLES - particles.length);
+  for (let i = 0; i < n; i++) particles.push(new ImpactParticle(x, y, color, s));
+  if (s >= 1.2) sfx.hit();
+}
+function spawnFloat(x, y, text, color) { if (Number.isFinite(x) && Number.isFinite(y) && particles.length < MAX_PARTICLES) particles.push(new FloatText(x, y, text, color)); }
+function spawnHeal(x, y, showText) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  const n = Math.min(5, MAX_PARTICLES - particles.length);
+  for (let i = 0; i < n; i++) particles.push(new HealParticle(x, y));
+  if (showText && particles.length < MAX_PARTICLES) particles.push(new FloatText(x, y - 20, '+HP', '#4cd964'));
+}
+function spawnShock(x, y, color, scale) { if (Number.isFinite(x) && Number.isFinite(y) && effects.length < MAX_EFFECTS) effects.push(new ShockRing(x, y, color, scale || 1)); }
+function spawnMuzzle(x, y, color, angle, n) {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || particles.length >= MAX_PARTICLES) return;
+  const count = Math.min(n || 5, MAX_PARTICLES - particles.length, 3); // máx 3 sparks por disparo
+  for (let i = 0; i < count; i++) particles.push(new MuzzleSpark(x, y, color, angle));
+}
+
+function drawSoldiers() {
+  const now = performance.now() / 1000;
+  const all = [...state.soldiersA, ...state.soldiersB];
+  all.forEach(s => {
+    if (!Number.isFinite(s.hx) || !Number.isFinite(s.hy)) return;
+    const color = s.team === 'a' ? CFG.colorA : CFG.colorB;
+
+    // Posición con movimiento suave
+    if (!s.dying) {
+      const bob  = Math.sin(now * s.bobSpeed  + s.phase)  * s.bobAmp;
+      const sway = Math.cos(now * s.swaySpeed + s.phase2) * s.swayAmp;
+      s.ix = (s.ix || 0) * 0.85; s.iy = (s.iy || 0) * 0.85;
+      if (Math.abs(s.ix) < 0.05) s.ix = 0;
+      if (Math.abs(s.iy) < 0.05) s.iy = 0;
+      s.cx = s.hx + sway + s.ix;
+      s.cy = s.hy + bob  + s.iy;
+    }
+
+    // Fade-in al aparecer
+    let alpha = 1, sc = 1;
+    if (s.spawn > 0) {
+      s.spawn = Math.max(0, s.spawn - 0.07);
+      sc = 0.5 + 0.5 * (1 - s.spawn);
+      alpha = 1 - s.spawn * 0.8;
+    }
+
+    // Animación de muerte
+    if (s.dying) {
+      s.deathT = (s.deathT || 0) + 0.06;
+      if (s.deathT % 0.18 < 0.06)
+        spawnImpact(s.cx + (Math.random()-0.5)*10, s.cy + (Math.random()-0.5)*10, color, 0.45);
+      if (s.deathT >= 1) {
+        const arr = s.team === 'a' ? state.soldiersA : state.soldiersB;
+        const idx = arr.indexOf(s); if (idx > -1) arr.splice(idx, 1);
+        _liveStamp = -1; // invalidar cache
+        updateCounters(); return;
+      }
+      const d = Math.min(1, s.deathT); alpha = 1 - d; sc = 1 + d * 0.3;
+    }
+
+    // Decaimiento — hit NO se usa para efectos visuales aquí
+    s.hit        = Math.max(0, (s.hit        || 0) - 0.07);
+    s.shootPulse = Math.max(0, (s.shootPulse || 0) - 0.06);
+
+    const R = 15; // tamaño fijo, limpio
+    const launching = s.shootPulse > 0.05; // solo true cuando lanzó habilidad por regalo
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.translate(s.cx, s.cy);
+    ctx.scale(sc, sc);
+
+    // Glow SOLO cuando este soldado lanzó la habilidad
+    if (launching) {
+      ctx.shadowBlur = Math.round(s.shootPulse * 22);
+      ctx.shadowColor = color;
+    }
+
+    // Círculo base oscuro
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Foto de perfil recortada en círculo
+    if (s.img && s.img.complete && s.img.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, 0, R - 1.5, 0, Math.PI * 2); ctx.clip();
+      try { ctx.drawImage(s.img, -(R-1.5), -(R-1.5), (R-1.5)*2, (R-1.5)*2); } catch(_) {}
+      ctx.restore();
+    } else {
+      // Sin foto: fondo de color suave + inicial
+      ctx.beginPath(); ctx.arc(0, 0, R - 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = color + '55'; ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.round(R * 0.82)}px "Exo 2",sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText((s.name || '?')[0].toUpperCase(), 0, 1);
+    }
+
+    // Borde del equipo — brillante al lanzar habilidad, fino y limpio siempre
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2);
+    if (launching) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.8;
+      ctx.shadowBlur = 10; ctx.shadowColor = color;
+    } else {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Número de vida — grande y visible encima del círculo
+    const hp = Math.ceil(s.hp || 0);
+    const hpTxt = String(hp);
+    ctx.font = 'bold 11px "Exo 2",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    const tw = ctx.measureText(hpTxt).width;
+    // Fondo oscuro tipo pastilla
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.beginPath();
+    ctx.roundRect(-tw/2 - 4, -(R + 16), tw + 8, 13, 4);
+    ctx.fill();
+    // Texto blanco
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(hpTxt, 0, -(R + 4));
+
+    ctx.restore();
+  });
+  ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+function passiveRegen(now) {
+  if (state.battleEnded || now - lastRegen < 4000) return;
+  lastRegen = now;
+  [state.soldiersA, state.soldiersB].forEach(arr => {
+    arr.forEach(s => {
+      if (s.dying) return;
+      const max = s.maxHp || 250, before = s.hp || 0;
+      if (before >= max) return;
+      s.hp = Math.min(max, before + 1);
+      if (Math.random() < 0.15) spawnHeal(s.cx, s.cy, false);
+    });
+  });
+}
+
+// Cache de soldados vivos — se actualiza solo cuando cambia el array
+let _liveA = [], _liveB = [], _liveStamp = -1;
+function getLive() {
+  const stamp = state.soldiersA.length * 1000 + state.soldiersB.length;
+  if (stamp !== _liveStamp) {
+    _liveA = state.soldiersA.filter(s => !s.dying && Number.isFinite(s.cx));
+    _liveB = state.soldiersB.filter(s => !s.dying && Number.isFinite(s.cx));
+    _liveStamp = stamp;
+  }
+  return { lA: _liveA, lB: _liveB };
+}
+
+function autoShoot(now) {
+  if (state.battleEnded) return;
+  const { lA, lB } = getLive();
+  if (!lA.length || !lB.length) return;
+
+  const allSoldiers = [...lA, ...lB];
+  for (const s of allSoldiers) {
+    if (projectiles.length >= MAX_PROJECTILES) break;
+    if (!s.nextShot) s.nextShot = now + Math.random() * 800; // stagger inicial
+    if (now < s.nextShot) continue;
+
+    const enemies = s.team === 'a' ? lB : lA;
+    if (!enemies.length) continue;
+
+    const target = enemies[Math.floor(Math.random() * enemies.length)];
+    projectiles.push(new Projectile(s.team, s.cx, s.cy, { source: s, target }));
+
+    // Cooldown individual: entre 600ms y 1200ms
+    s.nextShot = now + 700 + Math.random() * 400;
+  }
+}
+
+function gameLoop(now) {
+  if (now - lastFrameTime < FRAME_MS - 1) { animId = requestAnimationFrame(gameLoop); return; }
+  lastFrameTime = now;
+  try {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    if (shake > 0.3) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.84; } else shake = 0;
+
+    autoShoot(now);
+    passiveRegen(now);
+
+    // Proyectiles — update + dibujar en un solo paso, sin crear array nuevo
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      projectiles[i].update();
+      if (projectiles[i].done) { projectiles.splice(i, 1); continue; }
+      projectiles[i].draw();
+    }
+    if (projectiles.length > MAX_PROJECTILES) projectiles.splice(0, projectiles.length - MAX_PROJECTILES);
+
+    // Efectos
+    for (let i = effects.length - 1; i >= 0; i--) {
+      effects[i].update();
+      if (effects[i].dead) { effects.splice(i, 1); continue; }
+      effects[i].draw();
+    }
+    if (effects.length > MAX_EFFECTS) effects.splice(0, effects.length - MAX_EFFECTS);
+
+    // Partículas
+    for (let i = particles.length - 1; i >= 0; i--) {
+      particles[i].update();
+      if (particles[i].life <= 0) { particles.splice(i, 1); continue; }
+      particles[i].draw();
+    }
+    if (particles.length > MAX_PARTICLES) particles.splice(0, particles.length - MAX_PARTICLES);
+
+    drawSoldiers();
+    ctx.restore();
+  } catch (e) { console.error('[Canvas]', e); ctx.restore(); }
+  animId = requestAnimationFrame(gameLoop);
+}
+
+function startLoop() { if (animId) { cancelAnimationFrame(animId); animId = null; } lastFrameTime = 0; animId = requestAnimationFrame(gameLoop); }
+function resetCanvas() { projectiles = []; particles = []; effects = []; shake = 0; lastRegen = 0; lastAbility.a = null; lastAbility.b = null; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+/* ══ BATALLA ══ */
+function joinTeam(team, username, avatar) {
+  if (state.battleEnded) return;
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+  const ex = arr.find(s => s.name === username);
+  if (ex) { if (avatar && !ex.avatar) { ex.avatar = avatar; loadAvatar(ex); } return; }
+  const other = team === 'a' ? state.soldiersB : state.soldiersA;
+  if (other.find(s => s.name === username)) return;
+  if (arr.length >= CFG.maxSoldiers) return;
+  const slot = getFreeSlot(team);
+  if (slot == null) return;
+  const s = { name: username, hp: 250, maxHp: 250, avatar: avatar || null };
+  arr.push(s);
+  assignPos(s, team, slot);
+  loadAvatar(s);
+  updateCounters();
+  addFeed(team, username, team === 'a' ? '🔵' : '🔴', `se une a ${team === 'a' ? CFG.nameA : CFG.nameB}`);
+  sfx.join();
+}
+
+function updateCounters() {
+  const lA = state.soldiersA.filter(s => !s.dying).length;
+  const lB = state.soldiersB.filter(s => !s.dying).length;
+  document.getElementById('countA').textContent = lA + ' ' + (lA === 1 ? 'guerrero' : 'guerreros');
+  document.getElementById('countB').textContent = lB + ' ' + (lB === 1 ? 'guerrero' : 'guerreros');
+}
+
+function updateBuffBadges() {
+  const now = performance.now();
+  ['a', 'b'].forEach(team => {
+    const el = document.getElementById('buff' + team.toUpperCase());
+    if (!el) return;
+    const b = state.buffs[team];
+    const parts = [];
+    if (b.atkUntil > now) parts.push(`⚔️ +35% ${Math.ceil((b.atkUntil - now) / 1000)}s`);
+    if (b.defUntil > now) parts.push(`🛡️ +35% ${Math.ceil((b.defUntil - now) / 1000)}s`);
+    el.textContent = parts.join('  ');
+    el.style.color = parts.length ? '#ffce6b' : '';
+  });
+}
+
+function addScore(team, n) {
+  if (n <= 0) return;
+  if (team === 'a') state.killsA += n; else state.killsB += n;
+  updateScore(); updateCounters();
+}
+
+const ANAMES = {
+  arrows: { txt: 'Lluvia de Flechas', ic: '🏹' },
+  star:   { txt: 'Estallido Estelar', ic: '✨' },
+  beam:   { txt: 'Rayo Láser', ic: '⚡' },
+  fire:   { txt: 'Bola de Fuego', ic: '🔥' },
+  meteor: { txt: 'Meteoro', ic: '☄️' },
+  missile:{ txt: 'Misiles Guiados', ic: '🚀' },
+  nova:   { txt: 'Onda de Choque', ic: '💥' },
+  mstorm: { txt: 'Lluvia de Meteoros', ic: '☄️' },
+  lstorm: { txt: 'Tormenta de Rayos', ic: '⚡' },
+  poison: { txt: 'Nube Tóxica', ic: '☠️' },
+  ice:    { txt: 'Lanzas de Hielo', ic: '❄️' },
+  nstorm: { txt: 'Furia Total', ic: '🌪️' }
+};
+
+function registerGift(username, coins, giftName, opts = {}) {
+  if (state.battleEnded) return;
+  coins = Number(coins) || 0;
+  let team = opts.forceTeam || null;
+  if (!team) {
+    if (state.soldiersA.find(s => s.name === username)) team = 'a';
+    else if (state.soldiersB.find(s => s.name === username)) team = 'b';
+  }
+  if (!team) team = state.soldiersA.length <= state.soldiersB.length ? 'a' : 'b';
+  joinTeam(team, username, opts.avatar);
+  const arrJ = team === 'a' ? state.soldiersA : state.soldiersB;
+  const meJ = arrJ.find(s => s.name === username);
+  if (meJ && opts.avatar && !meJ.avatar) { meJ.avatar = opts.avatar; loadAvatar(meJ); }
+
+  let rule;
+  if (opts.forceEffect) rule = { effect: opts.forceEffect, proj: opts.proj || 'star' };
+  else rule = resolveGiftRule(giftName, coins);
+
+  if (rule.effect === 'life') applyLifeGift(team, username, coins, giftName);
+  else if (rule.effect === 'atkbuff') applyBuffGift(team, username, coins, 'atk', giftName);
+  else if (rule.effect === 'defbuff') applyBuffGift(team, username, coins, 'def', giftName);
+  else applyAttackGift(team, username, coins, rule.proj || 'star', giftName);
+}
+
+function applyAttackGift(team, username, coins, proj, giftName) {
+  const color = team === 'a' ? CFG.colorA : CFG.colorB;
+  const power = coins;
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+  const launcher = arr.find(s => s.name === username) || null;
+  let ability;
+  if (power >= 150) ability = pickAbility(AB_EP, team);
+  else if (power >= 30) ability = pickAbility(AB_BG, team);
+  else ability = pickAbility(AB_SM, team);
+  launchAbility(team, ability, power, color, launcher);
+  const bonus = power >= 150 ? Math.max(1, Math.floor(power / 60)) : Math.floor(power / 70);
+  if (bonus > 0) addScore(team, bonus);
+  const an = ANAMES[ability] || { txt: 'Ataque', ic: '⚔️' };
+  addFeed(team, username, an.ic, an.txt);
+  triggerFlash(team, launcher ? launcher.cx : null, launcher ? launcher.cy : null);
+}
+
+function applyLifeGift(team, username, coins, giftName) {
+  const heal = Math.min(400, 20 + Math.floor(coins / 3));
+  const maxB = coins >= 100 ? Math.min(100, Math.floor(coins / 2)) : 0;
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+
+  const me = arr.find(s => s.name === username);
+  if (me && !me.dying) {
+    me.maxHp = Math.min(300, (me.maxHp || 100) + (maxB || 0));
+    me.hp = Math.min(me.maxHp, (me.hp || 100) + heal);
+    spawnHeal(me.cx, me.cy, true);
+    spawnShock(me.cx, me.cy, '#4cd964', 0.7);
+  } else {
+    const alive = arr.filter(s => !s.dying);
+    if (alive.length) {
+      const s = alive[Math.floor(Math.random() * alive.length)];
+      s.maxHp = Math.min(300, (s.maxHp || 100) + (maxB || 0));
+      s.hp = Math.min(s.maxHp, (s.hp || 100) + heal);
+      spawnHeal(s.cx, s.cy, true);
+      spawnShock(s.cx, s.cy, '#4cd964', 0.7);
+    }
+  }
+
+  const healedSoldier = arr.find(s => s.name === username && !s.dying) || arr.filter(s => !s.dying)[0];
+  const hx = healedSoldier ? healedSoldier.cx : undefined;
+  const hy = healedSoldier ? healedSoldier.cy : undefined;
+  addFeed(team, username, '💚', 'se curó');
+  triggerHealFlash(team, hx, hy); sfx.heal();
+}
+
+function applyBuffGift(team, username, coins, kind, giftName) {
+  const dur = Math.min(45, 18 + Math.floor((Number(coins) || 0) / 12));
+  const mult = kind === 'atk' ? 1.35 : 0.65; // atk: daño x1.35; def: daño recibido x0.65 (menos daño)
+  applyBuff(team, kind, mult, dur);
+  const color = team === 'a' ? CFG.colorA : CFG.colorB;
+  const icon = kind === 'atk' ? '⚔️' : '🛡️';
+  const label = kind === 'atk' ? `¡Ataque +35% por ${dur}s!` : `¡Defensa +35% por ${dur}s!`;
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+  arr.filter(s => !s.dying).forEach(s => spawnShock(s.cx, s.cy, color, 0.65));
+  addFeed(team, username, icon, label);
+  triggerFlash(team, null, null);
+  sfx[kind === 'atk' ? 'buffAtk' : 'buffDef']();
+}
+
+function updateScore() {
+  const nA = document.getElementById('numA'), nB = document.getElementById('numB');
+  nA.textContent = state.killsA; nB.textContent = state.killsB;
+  [nA, nB].forEach(el => {
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 300);
+  });
+  const tot = (state.killsA + state.killsB) || 1;
+  const pA = Math.round(state.killsA / tot * 100);
+  document.getElementById('pwA').style.width = pA + '%';
+  document.getElementById('pwB').style.width = (100 - pA) + '%';
+}
+
+function triggerFlash(team, x, y) {
+  const el = document.getElementById('killFlash');
+  const color = team === 'a' ? CFG.colorA : CFG.colorB;
+  let xp, yp;
+  if (Number.isFinite(x) && Number.isFinite(y)) {
+    xp = Math.max(0, Math.min(100, x / OW * 100));
+    yp = Math.max(0, Math.min(100, y / OH * 100));
+  } else { xp = team === 'a' ? 22 : 78; yp = 50; }
+  el.style.background = `radial-gradient(circle at ${xp}% ${yp}%,${color}66,transparent 16%)`;
+  el.style.opacity = '1'; setTimeout(() => { el.style.opacity = '0'; }, 240);
+}
+
+function triggerHealFlash(team, x, y) {
+  const el = document.getElementById('killFlash');
+  let xp, yp;
+  if (Number.isFinite(x) && Number.isFinite(y)) {
+    xp = Math.max(0, Math.min(100, x / OW * 100));
+    yp = Math.max(0, Math.min(100, y / OH * 100));
+  } else { xp = team === 'a' ? 22 : 78; yp = 50; }
+  el.style.background = `radial-gradient(circle at ${xp}% ${yp}%, #4cd96488, #a8ff7833 35%, transparent 55%)`;
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.opacity = '0'; }, 400);
+}
+
+function eH(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function addFeed(team, user, icon, text) {
+  const feed = document.getElementById('feed');
+  const side = (team === 'a' || team === 'b') ? team : 'a';
+  const item = document.createElement('div'); item.className = `fi s${side}`;
+  item.innerHTML = `<span class="fi-ic">${icon}</span><span class="fi-tx"><b>${eH(user)}</b> ${eH(text)}</span>`;
+  feed.prepend(item);
+  while (feed.children.length > 5) feed.removeChild(feed.lastChild);
+  // Auto-eliminar después de 4s con fade
+  setTimeout(() => {
+    if (!item.parentNode) return;
+    item.classList.add('fading');
+    setTimeout(() => { if (item.parentNode) item.parentNode.removeChild(item); }, 400);
+  }, 4000);
+}
+
+function endBattle() {
+  state.battleEnded = true; state.timerRunning = false;
+  const w = state.killsA > state.killsB ? '🏆 ' + CFG.nameA : state.killsB > state.killsA ? '🏆 ' + CFG.nameB : '🤝 ¡Empate!';
+  document.getElementById('winnerName').textContent = w;
+  document.getElementById('winnerScreen').classList.add('show');
+  sfx.win();
+}
+
+function resetBattle() {
+  resetState(); resetCanvas(); updateScore(); updateCounters(); updateBuffBadges();
+  document.getElementById('timer').textContent = fmt(state.timeLeft);
+  document.getElementById('timer').classList.remove('warning');
+  document.getElementById('winnerScreen').classList.remove('show');
+  document.getElementById('feed').innerHTML = '';
+  addFeed('a', 'Sistema', '🔄', 'Batalla reiniciada');
+}
+
+/* ══ TIMER ══ */
+function fmt(s) { const m = Math.floor(s / 60), r = s % 60; return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0'); }
+let timerInt = null;
+
+function startTimer() {
+  if (timerInt) clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    if (!state.timerRunning) return;
+    if (state.timeLeft > 0) {
+      state.timeLeft--;
+      const el = document.getElementById('timer');
+      el.textContent = fmt(state.timeLeft);
+      el.classList.toggle('warning', state.timeLeft <= 60);
+    } else { clearInterval(timerInt); endBattle(); }
+  }, 1000);
+}
+
+function resetTimer() {
+  if (timerInt) clearInterval(timerInt);
+  state.timeLeft = CFG.duration * 60;
+  document.getElementById('timer').textContent = fmt(state.timeLeft);
+  document.getElementById('timer').classList.remove('warning');
+  startTimer();
+}
+
+/* ══ WEBSOCKET ══ */
+let ws = null, rcTimer = null, rcDelay = 3000;
+
+function setWsStatus(s) {
+  const el = document.getElementById('wsStatus'); if (!el) return;
+  el.className = 'wss';
+  const ind = document.getElementById('wsIndicator');
+  if (s === 'connected') {
+    el.classList.add('wsc'); el.textContent = '🟢 Conectado'; rcDelay = 3000;
+    if (ind) { ind.className = 'conn'; ind.textContent = '🟢 TikInfinity'; setTimeout(() => { ind.style.opacity = '0'; }, 2500); }
+  } else if (s === 'connecting') {
+    el.classList.add('wsk'); el.textContent = '🟡 Conectando…';
+    if (ind) { ind.className = 'reconn'; ind.textContent = '🟡 Reconectando…'; }
+  } else {
+    el.classList.add('wsd'); el.textContent = '⚫ Desconectado';
+    if (ind) { ind.className = 'disc'; ind.textContent = '⚫ Sin conexión — abre TikInfinity'; }
+  }
+}
+
+function connectTiki() {
+  if (ws) { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch (_) {} ws = null; }
+  if (rcTimer) { clearTimeout(rcTimer); rcTimer = null; }
+  rcDelay = Math.min(rcDelay, 5000); // cap el delay al reconectar manualmente
+  setWsStatus('connecting');
+  try { ws = new WebSocket(`ws://localhost:${CFG.port}`); } catch (e) { setWsStatus('disconnected'); scheduleRC(); return; }
+  ws.onopen = () => { setWsStatus('connected'); addFeed('a', 'TikInfinity', '🟢', `conectado (puerto ${CFG.port})`); };
+  ws.onmessage = ev => handleMsg(ev.data);
+  ws.onclose = () => { setWsStatus('disconnected'); scheduleRC(); };
+  ws.onerror = () => {};
+}
+
+function scheduleRC() {
+  if (rcTimer) return;
+  rcTimer = setTimeout(() => { rcTimer = null; connectTiki(); }, rcDelay);
+  rcDelay = Math.min(rcDelay * 1.5, 30000);
+}
+
+function handleMsg(raw) {
+  let p; try { p = JSON.parse(raw); } catch (e) { return; }
+  const ev = p.event || p.type || p.msgType || '';
+  const d = p.data || p || {};
+  // TikInfinity puede envolver en d.user o tener los campos directo en d
+  const uObj = d.user || d.userInfo || d;
+  const user = (
+    uObj.uniqueId || uObj.nickname || uObj.displayId ||
+    d.uniqueId || d.nickname || d.username || d.displayId || 'viewer'
+  ).substring(0, 20);
+  const avatar = (
+    uObj.profilePictureUrl || uObj.profilePicture || uObj.avatarUrl || uObj.avatarThumb ||
+    d.profilePictureUrl || d.profilePicture || d.avatarUrl || d.avatarThumb ||
+    (d.userDetails && d.userDetails.profilePictureUrl) || ''
+  );
+  const gT = u => { if (state.soldiersA.find(s => s.name === u)) return 'a'; if (state.soldiersB.find(s => s.name === u)) return 'b'; return null; };
+
+  switch (ev) {
+    case 'chat': case 'comment': case 'roomMessage': {
+      const c = (d.comment || d.message || d.content || '').trim().toUpperCase();
+      if (c === CFG.wordA.toUpperCase()) joinTeam('a', user, avatar);
+      else if (c === CFG.wordB.toUpperCase()) joinTeam('b', user, avatar);
+      break;
+    }
+    case 'gift': case 'giftMessage': {
+      // repeatEnd=true = combo terminado, contar ahora
+      // repeatEnd=false = combo en progreso, esperar
+      // repeatEnd=undefined = regalo simple (no combo), contar directo
+      if (d.repeatEnd === false) break;
+      const each = Number(d.diamondCount || d.diamonds || d.giftCnt || d.coinCount || 0) || 0;
+      const rep = Number(d.repeatCount || 1) || 1;
+      registerGift(user, each * rep, d.giftName || (d.gift && d.gift.name) || d.describe || '', { avatar });
+      break;
+    }
+    case 'like': case 'likeMessage': { const t = gT(user); if (t) addFeed(t, user, '❤️', `apoya a ${t === 'a' ? CFG.nameA : CFG.nameB}`); break; }
+    case 'follow': case 'followMessage': addFeed(gT(user) || 'a', user, '➕', 'siguió al streamer'); break;
+    case 'share': case 'shareMessage': addFeed(gT(user) || 'a', user, '📤', 'compartió el live'); break;
+    case 'subscribe': case 'member': case 'memberMessage': addFeed(gT(user) || 'a', user, '⭐', 'se suscribió'); break;
+  }
+}
+
+/* ══ SIMULADOR ══ */
+let tN = 0;
+function mkAvatar(name, team) {
+  try {
+    const c = document.createElement('canvas'); c.width = 80; c.height = 80;
+    const x = c.getContext('2d');
+    x.fillStyle = team === 'a' ? CFG.colorA : CFG.colorB; x.fillRect(0, 0, 80, 80);
+    x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.arc(40, 28, 16, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(40, 68, 25, 18, 0, Math.PI, 0, true); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold 28px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText((name || '?')[0].toUpperCase(), 40, 38);
+    return c.toDataURL('image/png');
+  } catch (e) { return null; }
+}
+
+function simJoin(team) { tN++; const n = 'T' + tN; joinTeam(team, n, mkAvatar(n, team)); }
+
+function simAbility(team, abilityName) {
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+  let name;
+  if (arr.length > 0) name = arr[Math.floor(Math.random() * arr.length)].name;
+  else { simJoin(team); name = 'T' + tN; }
+  const power = 300; // potencia fija alta para ver bien el efecto
+  const color = team === 'a' ? CFG.colorA : CFG.colorB;
+  const arrNow = team === 'a' ? state.soldiersA : state.soldiersB;
+  const launcher = arrNow.find(s => s.name === name) || null;
+  launchAbility(team, abilityName, power, color, launcher);
+  const an = ANAMES[abilityName] || { txt: abilityName, ic: '⚔️' };
+  addFeed(team, name, an.ic, an.txt);
+  triggerFlash(team, launcher ? launcher.cx : null, launcher ? launcher.cy : null);
+}
+
+function simHeal(team) {
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+  let name;
+  if (arr.length > 0) name = arr[Math.floor(Math.random() * arr.length)].name;
+  else { simJoin(team); name = 'T' + tN; }
+  registerGift(name, 99, 'sim-vida', { forceTeam: team, forceEffect: 'life', avatar: mkAvatar(name, team) });
+}
+
+function simBuff(team, kind) {
+  const arr = team === 'a' ? state.soldiersA : state.soldiersB;
+  let name;
+  if (arr.length > 0) name = arr[Math.floor(Math.random() * arr.length)].name;
+  else { simJoin(team); name = 'T' + tN; }
+  applyBuffGift(team, name, 240, kind, 'sim-buff');
+}
+
+// Mapa: tecla → { team, ability }
+// Equipo A = teclas izquierda, Equipo B = teclas derecha
+const SIM_KEYS = {
+  '1': () => simJoin('a'),
+  '2': () => simJoin('b'),
+  // Equipo A — ataques pequeños
+  'q': () => simAbility('a', 'arrows'),
+  'w': () => simAbility('a', 'star'),
+  'e': () => simAbility('a', 'ice'),
+  // Equipo A — ataques medianos
+  'r': () => simAbility('a', 'fire'),
+  't': () => simAbility('a', 'beam'),
+  'y': () => simAbility('a', 'poison'),
+  'm': () => simAbility('a', 'missile'),
+  // Equipo A — épicos
+  'u': () => simAbility('a', 'meteor'),
+  'i': () => simAbility('a', 'mstorm'),
+  'o': () => simAbility('a', 'lstorm'),
+  'p': () => simAbility('a', 'nstorm'),
+  '[': () => simAbility('a', 'nova'),
+  // Equipo B — ataques pequeños
+  'a': () => simAbility('b', 'arrows'),
+  's': () => simAbility('b', 'star'),
+  'd': () => simAbility('b', 'ice'),
+  // Equipo B — ataques medianos
+  'f': () => simAbility('b', 'fire'),
+  'g': () => simAbility('b', 'beam'),
+  'h': () => simAbility('b', 'poison'),
+  'n': () => simAbility('b', 'missile'),
+  // Equipo B — épicos
+  'j': () => simAbility('b', 'meteor'),
+  'k': () => simAbility('b', 'mstorm'),
+  'l': () => simAbility('b', 'lstorm'),
+  ';': () => simAbility('b', 'nstorm'),
+  "'": () => simAbility('b', 'nova'),
+  // Vida
+  'z': () => simHeal('a'),
+  'x': () => simHeal('b'),
+  // Reset
+  '0': () => { resetBattle(); resetTimer(); }
+};
+
+function handleSimKey(e) {
+  if (!CFG.enableSimulator) return;
+  if (/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+  const fn = SIM_KEYS[e.key.toLowerCase()] || SIM_KEYS[e.key];
+  if (fn) { fn(); e.preventDefault(); }
+}
+
+/* ══ CONFIG PANEL ══ */
+let grWork = [];
+function openCfg() { syncPanel(); grWork = (CFG.giftAttacks || []).map(r => ({ ...r })); renderRules(); document.getElementById('configPanel').classList.add('open'); }
+function closeCfg() { document.getElementById('configPanel').classList.remove('open'); }
+
+function syncPanel() {
+  document.getElementById('cfgPort').value = CFG.port;
+  document.getElementById('cfgDuration').value = CFG.duration;
+  document.getElementById('cfgWordA').value = CFG.wordA;
+  document.getElementById('cfgWordB').value = CFG.wordB;
+  document.getElementById('cfgNameA').value = CFG.nameA;
+  document.getElementById('cfgColorA').value = CFG.colorA;
+  document.getElementById('cfgTagA').value = CFG.tagA;
+  document.getElementById('cfgBulletA').value = CFG.bulletA;
+  document.getElementById('cfgNameB').value = CFG.nameB;
+  document.getElementById('cfgColorB').value = CFG.colorB;
+  document.getElementById('cfgTagB').value = CFG.tagB;
+  document.getElementById('cfgBulletB').value = CFG.bulletB;
+  document.getElementById('cfgDivColor').value = CFG.divColor;
+  document.getElementById('cfgMaxSoldiers').value = CFG.maxSoldiers;
+  const sim = document.getElementById('cfgSimulator'); sim.checked = !!CFG.enableSimulator; toggleLeg(sim.checked);
+  const snd = document.getElementById('cfgSound'); if (snd) snd.checked = CFG.enableSound !== false;
+}
+
+function eA(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function renderRules() {
+  const c = document.getElementById('giftRulesList'); if (!c) return; c.innerHTML = '';
+  grWork.forEach((r, i) => {
+    const row = document.createElement('div'); row.className = 'gr';
+    row.innerHTML = `<input type="text" class="grm" placeholder="Nombre (vacío=todo)" value="${eA(r.match)}"><input type="number" class="grn" placeholder="💎" min="0" value="${Number(r.minDiamonds) || 0}"><select class="gre"><option value="attack">⚔️ Ataque</option><option value="life">💚 Vida</option><option value="atkbuff">🔥 Buff Ataque</option><option value="defbuff">🛡️ Buff Defensa</option></select><select class="grp"><option value="star">★ Estrella</option><option value="circle">⚫ Bola</option><option value="arrow">➤ Flecha</option><option value="magic">✦ Magia</option></select><button class="grd">✕</button>`;
+    c.appendChild(row);
+    row.querySelector('.gre').value = r.effect || 'attack';
+    row.querySelector('.grp').value = r.proj || 'star';
+    row.querySelector('.grd').addEventListener('click', () => { grWork.splice(i, 1); renderRules(); });
+  });
+}
+
+function readRules() {
+  const out = [];
+  document.querySelectorAll('#giftRulesList .gr').forEach(row => {
+    out.push({ match: row.querySelector('.grm').value.trim(), minDiamonds: parseInt(row.querySelector('.grn').value) || 0, effect: row.querySelector('.gre').value, proj: row.querySelector('.grp').value });
+  });
+  if (!out.length) out.push({ match: '', minDiamonds: 0, effect: 'attack', proj: 'star' });
+  return out;
+}
+
+function toggleLeg(show) {
+  const l = document.getElementById('simLegend'); if (l) l.classList.toggle('show', !!show);
+  const h = document.getElementById('simHud'); if (h) h.classList.toggle('visible', !!show);
+}
+
+function applyCfg() {
+  const wA = (document.getElementById('cfgWordA').value.trim() || 'A').toUpperCase();
+  const wB = (document.getElementById('cfgWordB').value.trim() || 'B').toUpperCase();
+  if (wA === wB) { alert('Las palabras clave deben ser diferentes.'); return; }
+  const pPort = CFG.port, pDur = CFG.duration;
+  CFG.port = parseInt(document.getElementById('cfgPort').value) || 21213;
+  CFG.duration = parseInt(document.getElementById('cfgDuration').value) || 15;
+  CFG.wordA = wA; CFG.wordB = wB;
+  CFG.nameA = document.getElementById('cfgNameA').value.trim() || 'Equipo A';
+  CFG.colorA = document.getElementById('cfgColorA').value;
+  CFG.tagA = document.getElementById('cfgTagA').value.trim() || 'Comenta: A';
+  CFG.bulletA = document.getElementById('cfgBulletA').value;
+  CFG.nameB = document.getElementById('cfgNameB').value.trim() || 'Equipo B';
+  CFG.colorB = document.getElementById('cfgColorB').value;
+  CFG.tagB = document.getElementById('cfgTagB').value.trim() || 'Comenta: B';
+  CFG.bulletB = document.getElementById('cfgBulletB').value;
+  CFG.divColor = document.getElementById('cfgDivColor').value;
+  CFG.maxSoldiers = parseInt(document.getElementById('cfgMaxSoldiers').value) || 20;
+  CFG.enableSimulator = document.getElementById('cfgSimulator').checked;
+  const sE = document.getElementById('cfgSound'); if (sE) CFG.enableSound = sE.checked;
+  CFG.giftAttacks = readRules();
+  applyTheme();
+  document.getElementById('titleA').textContent = CFG.nameA;
+  document.getElementById('titleB').textContent = CFG.nameB;
+  document.getElementById('cA').textContent = CFG.tagA;
+  document.getElementById('cB').textContent = CFG.tagB;
+  if (CFG.duration !== pDur) { state.timeLeft = CFG.duration * 60; document.getElementById('timer').textContent = fmt(state.timeLeft); document.getElementById('timer').classList.remove('warning'); }
+  if (CFG.port !== pPort) connectTiki();
+  saveCFG(CFG); closeCfg();
+}
+
+function applyTheme() {
+  const r = document.documentElement;
+  r.style.setProperty('--cA', CFG.colorA);
+  r.style.setProperty('--cB', CFG.colorB);
+  r.style.setProperty('--div', CFG.divColor);
+}
+
+function setupImgPreview(inputId, previewId, onLoad) {
+  const inp = document.getElementById(inputId); if (!inp) return;
+  inp.addEventListener('change', function () {
+    const file = this.files[0]; if (!file) return;
+    if (!file.type.startsWith('image/')) { alert('Selecciona una imagen válida.'); this.value = ''; return; }
+    if (file.size > 5 * 1024 * 1024) { alert('Máximo 5 MB.'); this.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = e => { const src = e.target.result; const pv = document.getElementById(previewId); pv.src = src; pv.style.display = 'block'; if (onLoad) onLoad(src); };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ══ INIT ══ */
+document.addEventListener('DOMContentLoaded', () => {
+  applyScale();
+  applyTheme();
+  document.getElementById('titleA').textContent = CFG.nameA;
+  document.getElementById('titleB').textContent = CFG.nameB;
+  document.getElementById('cA').textContent = CFG.tagA;
+  document.getElementById('cB').textContent = CFG.tagB;
+  document.getElementById('timer').textContent = fmt(state.timeLeft);
+
+  document.getElementById('configBtn').addEventListener('click', openCfg);
+  document.getElementById('btnCloseCfg').addEventListener('click', closeCfg);
+  document.getElementById('btnApply').addEventListener('click', applyCfg);
+  document.getElementById('btnReconnect').addEventListener('click', () => { CFG.port = parseInt(document.getElementById('cfgPort').value) || 21213; rcDelay = 3000; connectTiki(); });
+  document.getElementById('btnAddRule').addEventListener('click', () => { grWork.push({ match: '', minDiamonds: 0, effect: 'attack', proj: 'star' }); renderRules(); });
+  document.getElementById('cfgSimulator').addEventListener('change', e => { CFG.enableSimulator = e.target.checked; toggleLeg(e.target.checked); });
+  const sT = document.getElementById('cfgSound'); if (sT) sT.addEventListener('change', e => { CFG.enableSound = e.target.checked; unlockAudio(); });
+
+  document.addEventListener('click', unlockAudio, { once: true });
+  document.addEventListener('keydown', unlockAudio, { once: true });
+  document.addEventListener('keydown', handleSimKey);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCfg(); });
+  document.getElementById('btnNewBattle').addEventListener('click', () => { resetBattle(); resetTimer(); });
+
+  setupImgPreview('cfgCharA', 'previewCharA', src => { const i = document.getElementById('charA'); if(i){i.src=src;i.style.display='block';} });
+  setupImgPreview('cfgCharB', 'previewCharB', src => { const i = document.getElementById('charB'); if(i){i.src=src;i.style.display='block';} });
+  setupImgPreview('cfgBgA', 'previewBgA', src => { document.getElementById('bgA').style.backgroundImage = `url(${src})`; });
+  setupImgPreview('cfgBgB', 'previewBgB', src => { document.getElementById('bgB').style.backgroundImage = `url(${src})`; });
+
+  startLoop();
+  startTimer();
+  connectTiki();
+  setInterval(updateBuffBadges, 250);
+  addFeed('a', 'Sistema', '⚔️', 'Batalla lista — esperando viewers');
+  setTimeout(() => addFeed('a', 'Sistema', '🔵', `Comenta "${CFG.wordA}" → ${CFG.nameA}`), 1200);
+  setTimeout(() => addFeed('b', 'Sistema', '🔴', `Comenta "${CFG.wordB}" → ${CFG.nameB}`), 2400);
+});
+</script>
+</body>
+</html>
